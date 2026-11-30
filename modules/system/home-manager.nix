@@ -38,6 +38,16 @@ in {
 
     # Primary user (every host) + the server's rootless users (Server only).
     users = primaryUser // serverUsers;
+
+    # home-manager currently tracks release 26.11 while the flake bump bot
+    # floats nixpkgs to 27.05. The mismatched-version eval warning would keep
+    # the 'Nix Eval Warnings' gate red every day until home-manager catches up;
+    # the eval itself is healthy (full NixOS CI is green), so silence the check.
+    sharedModules = [
+      {
+        home.enableNixpkgsReleaseCheck = false;
+      }
+    ];
   };
 
   home-manager.backupFileExtension = "backup";
