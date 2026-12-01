@@ -324,6 +324,10 @@
         inherit pkgs;
         serverConfig = inputs.self.nixosConfigurations.Server.config;
       };
+      cubeManagementTest = import ./tests/cube-management {
+        inherit pkgs;
+        cubeConfig = inputs.self.nixosConfigurations.Cube.config;
+      };
       jellyfinTest = import ./tests/jellyfin {
         inherit pkgs;
         inherit declarative-jellyfin;

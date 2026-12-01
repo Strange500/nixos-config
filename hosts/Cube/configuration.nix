@@ -10,6 +10,7 @@
     ../../modules/profiles/desktop.nix
     ../../modules/profiles/gaming.nix
     ./settings.nix
+    ./assistant-access.nix
     ../../modules/system/tpm/tpm.nix
     ./disk-config.nix
     ./hardware-configuration.nix
