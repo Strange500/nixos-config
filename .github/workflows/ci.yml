@@ -13,6 +13,21 @@ on:
   workflow_dispatch:
 
 jobs:
+  cube-management:
+    name: Cube management access policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+      - name: Evaluate effective Cube privilege boundaries
+        run: python3 tests/cube-management/test_access.py -v
+      - name: Exercise sudo allowlist and journal access in a VM
+        run: nix build .#checks.x86_64-linux.cubeManagementTest --no-link --print-build-logs
+
   tempo:
     name: Tempo Home Manager deployment contract
     runs-on: ubuntu-latest
