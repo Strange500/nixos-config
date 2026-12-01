@@ -37,8 +37,10 @@ pkgs.testers.runNixOSTest {
     ]:
         machine.fail(f"su -s /bin/sh hermes -c 'sudo -n -l {command}'")
     machine.fail("su -s /bin/sh hermes -c 'sudo -n -u nobody /run/current-system/sw/bin/systemctl restart comin.service'")
+    machine.fail("su -s /bin/sh hermes -c 'sudo -n SYSTEMD_EDITOR=/bin/sh /run/current-system/sw/bin/systemctl restart comin.service'")
+    machine.succeed("test $(wc -l < /run/comin-restarts) = 1")
     machine.succeed("logger -t cube-access-test readable-without-root")
     machine.wait_until_succeeds("su -s /bin/sh hermes -c 'journalctl --no-pager -t cube-access-test | grep readable-without-root'")
-    machine.succeed("sshd -T -C user=hermes,host=localhost,addr=127.0.0.1 | grep '^authenticationmethods publickey$'")
+    machine.succeed("sshd -T -C user=hermes,host=localhost,addr=127.0.0.1,laddr=127.0.0.1,lport=22 | grep '^authenticationmethods publickey$'")
   '';
 }
