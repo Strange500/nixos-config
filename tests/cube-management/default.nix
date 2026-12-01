@@ -1,7 +1,7 @@
 {pkgs, cubeConfig}:
 pkgs.testers.runNixOSTest {
   name = "cube-management-access";
-  nodes.machine = {pkgs, ...}: {
+  nodes.machine = {lib, ...}: {
     # Exercise the effective Cube policy without its desktop/gaming closure.
     users.users.hermes = {
       inherit (cubeConfig.users.users.hermes) isNormalUser hashedPassword extraGroups openssh;
@@ -9,7 +9,10 @@ pkgs.testers.runNixOSTest {
     security.sudo.extraRules = cubeConfig.security.sudo.extraRules;
     services.openssh = {
       enable = true;
-      inherit (cubeConfig.services.openssh) settings extraConfig;
+      inherit (cubeConfig.services.openssh) settings hostKeys;
+      # This value already contains NixOS's generated preamble. Do not append
+      # a second one (duplicate ports, host keys and subsystem definitions).
+      extraConfig = lib.mkForce cubeConfig.services.openssh.extraConfig;
     };
     # Harmless fixture: a real Comin restart would deploy a host, which this
     # permissions test must never do. Assert the privileged effect via a marker.
@@ -42,6 +45,6 @@ pkgs.testers.runNixOSTest {
     machine.succeed("logger -t cube-access-test readable-without-root")
     machine.wait_until_succeeds("su -s /bin/sh hermes -c 'journalctl --no-pager -t cube-access-test | grep readable-without-root'")
     effective_ssh = machine.succeed("sshd -G -T -f /etc/ssh/sshd_config -C user=hermes,host=localhost,addr=127.0.0.1,laddr=127.0.0.1,lport=22")
-    assert "authenticationmethods publickey" in effective_ssh.splitlines(), effective_ssh
+    assert "authenticationmethods publickey" in effective_ssh.lower().splitlines(), effective_ssh
   '';
 }
