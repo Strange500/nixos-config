@@ -41,6 +41,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("test $(wc -l < /run/comin-restarts) = 1")
     machine.succeed("logger -t cube-access-test readable-without-root")
     machine.wait_until_succeeds("su -s /bin/sh hermes -c 'journalctl --no-pager -t cube-access-test | grep readable-without-root'")
-    machine.succeed("sshd -T -C user=hermes,host=localhost,addr=127.0.0.1,laddr=127.0.0.1,lport=22 | grep '^authenticationmethods publickey$'")
+    effective_ssh = machine.succeed("sshd -G -T -f /etc/ssh/sshd_config -C user=hermes,host=localhost,addr=127.0.0.1,laddr=127.0.0.1,lport=22")
+    assert "authenticationmethods publickey" in effective_ssh.splitlines(), effective_ssh
   '';
 }
