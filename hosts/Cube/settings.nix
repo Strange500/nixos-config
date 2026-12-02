@@ -22,6 +22,7 @@
         crypto = false;
       };
       gaming = true;
+      battleye.enable = true;
       desktop.loginManager = lib.mkForce "none";
       desktop.desktopEnvironment = lib.mkForce "gnome";
       settings.bluetooth.enable = false;
