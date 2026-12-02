@@ -155,6 +155,7 @@ in {
         openFirewall = true;
         settings = {
           origin_web_ui_allowed = "lan";
+          csrf_allowed_origins = "http://192.168.0.138,https://192.168.0.138";
           port = 47989;
         };
       };
