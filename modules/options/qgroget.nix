@@ -246,6 +246,14 @@
           default = true;
           description = "Enable gaming apps and configurations.";
         };
+        battleye = {
+          enable = lib.mkEnableOption "the opt-in BattlEye launcher and endpoint blocking";
+          runtimePath = lib.mkOption {
+            type = lib.types.strMatching "/.+";
+            default = "/SteamLibrary/steamapps/common/Proton BattlEye Runtime";
+            description = "Absolute path to the Steam-managed Proton BattlEye Runtime directory.";
+          };
+        };
         dictation = lib.mkOption {
           type = lib.types.bool;
           default = false;
