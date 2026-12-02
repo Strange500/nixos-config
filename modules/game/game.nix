@@ -4,6 +4,8 @@
   lib,
   ...
 }: {
+  imports = [./battleye.nix];
+
   config = lib.mkIf (config.qgroget.nixos.gaming) {
     programs = {
       steam = {

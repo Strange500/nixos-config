@@ -13,6 +13,21 @@ on:
   workflow_dispatch:
 
 jobs:
+  battleye:
+    name: Gaming BattlEye opt-in contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+      - name: Exercise runtime detection and launch semantics
+        run: python3 tests/battleye/test_launcher.py -v
+      - name: Evaluate opt-in gates and build the checked launcher
+        run: nix build --impure --file tests/battleye/default.nix --no-link --print-build-logs
+
   cube-management:
     name: Cube management access policy
     runs-on: ubuntu-latest
