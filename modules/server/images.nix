@@ -48,8 +48,8 @@ in {
   # --- downloaders ---
   gluetun = pin.mkPinnedImage {
     imageName = "docker.io/qmcgaw/gluetun";
-    imageDigest = "sha256:80faf355d0449c1074db78fdde44601cacf177f00e00f200cc315d0a9fcebd83";
-    sha256 = "sha256-EIzin9PvCpMdKjsjBvOq2IKF3u5ldrfY5KdPqacSANw=";
+    imageDigest = "sha256:6f4361a65e23af59efa7830684f121cecd09e40346dc1de38a05ebf36b7be10e";
+    sha256 = "sha256-/2CkrCD2yoXJjQfhLwriRHleL9jHG1pV/EhynJFUJm0=";
   };
   qbittorrent = pin.mkPinnedImage {
     imageName = "ghcr.io/linuxserver/qbittorrent";
