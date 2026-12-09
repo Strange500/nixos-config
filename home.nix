@@ -54,6 +54,8 @@ in {
         pkgs.nautilus
         pkgs.dejavu_fonts
         pkgs.nerd-fonts.jetbrains-mono
+        # OpenAI Codex CLI, available on all desktop and gaming PCs.
+        pkgs.codex
       ]
       ++ lib.optionals config.qgroget.nixos.dictation [dictationAgent]
     );
