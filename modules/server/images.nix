@@ -31,8 +31,8 @@ in {
   };
   prowlarr = pin.mkPinnedImage {
     imageName = "ghcr.io/linuxserver/prowlarr";
-    imageDigest = "sha256:5411875d60114c4cedeb0a681b531da790b22e1901d7b15563a742dccea6e628";
-    sha256 = "sha256-jz0sI1nLQeDAROGAHpgWkype+kFYtQsfa7Ri/dfDRJo=";
+    imageDigest = "sha256:425932f2e287921add8ce5378730de5120e4375f697006d948f1cd6abc209f67";
+    sha256 = "sha256-OpXne3uwPM3/kkS5e0xpd13XUp5iSzFzaWdFrkOiCIs=";
   };
   qui = pin.mkPinnedImage {
     imageName = "ghcr.io/autobrr/qui";
