@@ -16,8 +16,8 @@ in {
   # --- arr stack (linuxserver / ghcr) ---
   sonarr = pin.mkPinnedImage {
     imageName = "ghcr.io/linuxserver/sonarr";
-    imageDigest = "sha256:8f4571cb63ab8f187723a0aa23c9346f5d12b85352e864267e1885ccbafca535";
-    sha256 = "sha256-+GIP9odJUt0963STxTnf8RjDJVPbuFSWogdo3pB2Ka4=";
+    imageDigest = "sha256:b1741c12b620ed9345bafd5b0266c28ac8c44b46a3ee8548ab0f15c501d54156";
+    sha256 = "sha256-pX62bsaw6fMSX75cKKd175WeMn9zt7jDZ0ORk4CjMrQ=";
   };
   radarr = pin.mkPinnedImage {
     imageName = "ghcr.io/linuxserver/radarr";
