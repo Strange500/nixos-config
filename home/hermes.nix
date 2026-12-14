@@ -58,7 +58,7 @@
   # Job-application tracker for the US internship hunt. A tiny, dependency-free
   # Python stdlib server serving a single-page kanban dashboard + JSON API.
   # Files land in /home/hermes/job-dashboard/ (persisted ZFS pool), so data.json
-  # survives reboots. Exposed at jobs.qgroget.com (private, mTLS) behind Traefik.
+  # survives reboots. Exposed publicly at jobs.qgroget.com over HTTPS behind Traefik.
   home.file."job-dashboard/server.py".source = ./job-dashboard/server.py;
   home.file."job-dashboard/index.html".source = ./job-dashboard/index.html;
 
@@ -122,6 +122,6 @@
   qgroget.services.jobs = {
     subdomain = "jobs";
     url = "http://127.0.0.1:3003";
-    type = "private";
+    type = "public";
   };
 }
