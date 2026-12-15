@@ -1,4 +1,10 @@
 {pkgs, ...}: {
+  sops.secrets.portfolio-admin-password = {
+    sopsFile = ../../../secrets/portfolio.yaml;
+    owner = "misc";
+    mode = "0400";
+  };
+
   # `misc` host user: rootless container sandbox for self-hosted services
   # (currently the portfolio). No SSH access. Its Home Manager config is declared
   # once in home/misc.nix and deployed BOTH by `nixos-rebuild switch` (via

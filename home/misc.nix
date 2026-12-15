@@ -52,6 +52,7 @@
       Environment = [
         "HOSTNAME=127.0.0.1"
         "PORT=3001"
+        "PORTFOLIO_ADMIN_PASSWORD_FILE=/run/secrets/portfolio-admin-password"
       ];
     };
     Install = {
