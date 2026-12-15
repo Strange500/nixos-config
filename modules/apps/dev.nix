@@ -134,8 +134,6 @@ in {
         extensions = with pkgs.vscode-extensions;
           [
             zainchen.json
-            github.copilot
-            github.copilot-chat
 
             ms-vscode.live-server
             oderwat.indent-rainbow
