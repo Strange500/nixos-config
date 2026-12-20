@@ -18,7 +18,7 @@ in
   assert !(serverConfig.virtualisation.quadlet.containers ? hermes-webui);
   assert cfg.host == "127.0.0.1" && cfg.port == 8787 && !cfg.openFirewall;
   assert lib.assertMsg (service.type == "public" && !(router.tls ? options)) "Hermes WebUI must use SSO, not mTLS";
-  assert router.middlewares == ["hermes-webui-strip-identity" "SSO" "googlenoindex"];
+  assert router.middlewares == ["hermes-webui-strip-identity" "SSO" "not-found" "googlenoindex"];
   assert cfg.extraEnvironment.HERMES_WEBUI_TRUSTED_AUTH_HEADER == "Remote-User";
   assert cfg.extraEnvironment.HERMES_WEBUI_TRUSTED_PROXY_CIDRS == "127.0.0.1/32";
   assert sso.forwardAuth.address == "http://127.0.0.1:9091/api/authz/forward-auth";
