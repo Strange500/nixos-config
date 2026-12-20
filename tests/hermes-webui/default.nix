@@ -8,9 +8,11 @@
   service = serverConfig.qgroget.services.hermes-webui;
   router = serverConfig.qgroget.services.proxy.traefikDynamicConfig.http.routers.hermes-webui;
   sso = serverConfig.qgroget.services.auth.traefikDynamicConfig.http.middlewares.SSO;
+  notFound = serverConfig.qgroget.services.proxy.traefikDynamicConfig.http.middlewares.not-found;
+  notFoundService = serverConfig.qgroget.services.proxy.traefikDynamicConfig.http.services.not-found;
   strip = service.traefikDynamicConfig.http.middlewares.hermes-webui-strip-identity;
   proxyConfig = pkgs.writeText "hermes-sso-test.json" (builtins.toJSON {
-    inherit router sso strip;
+    inherit router sso strip notFound notFoundService;
   });
   python = pkgs.python3.withPackages (ps: [ps.pyyaml ps.cryptography]);
 in
