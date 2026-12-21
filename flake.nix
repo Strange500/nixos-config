@@ -2,6 +2,7 @@
   description = "Nixos config flake";
 
   inputs = {
+    autolith.url = "github:lambda-symbolics/autolith/63d6e2eaad863ce46b16922c699b329231208b77";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     home-manager = {
@@ -315,6 +316,10 @@
     in {
       sopsActivationTest = import ./tests/sops-activation {
         inherit pkgs nixpkgs sops-nix;
+      };
+      autolithTest = import ./tests/autolith {
+        inherit pkgs inputs;
+        server = inputs.self.nixosConfigurations.Server;
       };
       hermesWebuiTest = import ./tests/hermes-webui {
         inherit pkgs;

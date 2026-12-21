@@ -13,6 +13,8 @@
     ./hardware-configuration.nix
   ];
 
+  qgroget.server.autolith.enable = true;
+
   users.mutableUsers = false;
   users.users.${config.qgroget.user.username} = {
     # required for auto start containers auto start
