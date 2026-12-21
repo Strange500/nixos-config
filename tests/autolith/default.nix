@@ -25,9 +25,9 @@ in
       name = "autolith";
       nodes.machine = {lib, ...}: {
         imports = [../../modules/server/options.nix ../../modules/server/misc/autolith.nix];
-        _module.args.inputs = inputs;
         options.qgroget.user.username = lib.mkOption {default = "root";};
         config = {
+          _module.args.inputs = {inherit (inputs) autolith;};
           qgroget.server.autolith.enable = true;
           virtualisation.memorySize = 4096;
           services.openssh = {
@@ -59,6 +59,7 @@ in
         response = json.loads(result)
         assert response["id"] == 1 and response["result"]["protocolVersion"] == 1
         machine.succeed("systemctl stop autolith")
+        machine.fail(ssh + "autolith status")
         machine.fail("systemctl is-active autolith")
         machine.succeed("systemctl start autolith")
         machine.succeed("systemctl kill -s KILL autolith")

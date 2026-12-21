@@ -73,6 +73,10 @@ Server config is composed from:
 - AdGuardHome (`adguardhome.qgroget.com`)
 - Glances (`top.qgroget.com`)
 
+### Autolith
+
+See [Autolith on Server](docs/autolith.md) for private SSH access, ACP, authentication and recovery.
+
 ### Hermes WebUI (native NixOS module)
 
 `hermes-webui.qgroget.com` runs the upstream

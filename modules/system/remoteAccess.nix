@@ -120,6 +120,12 @@ in {
         extraConfig = ''
           Match LocalPort 22
           AllowUsers ${config.qgroget.user.username} workflow hermes${lib.optionalString (config.qgroget.server.autolith.enable or false) " autolith"}
+          ${lib.optionalString (config.qgroget.server.autolith.enable or false) ''
+            Match User autolith
+              AuthorizedKeysFile /etc/ssh/authorized_keys.d/%u
+              DisableForwarding yes
+              PermitUserRC no
+          ''}
         '';
 
         hostKeys = [

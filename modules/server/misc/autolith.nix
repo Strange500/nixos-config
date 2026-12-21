@@ -20,6 +20,10 @@
   shell = pkgs.writeShellScript "autolith-shell" ''
     set -eu
     umask 077
+    if ! ${ctl} is-active --quiet autolith.service; then
+      echo "Autolith is offline or undergoing maintenance" >&2
+      exit 1
+    fi
     ${lib.toShellVars env}
     export ${lib.concatStringsSep " " (builtins.attrNames env)}
     export PATH=${lib.makeBinPath [package pkgs.git pkgs.coreutils]}:/run/current-system/sw/bin
