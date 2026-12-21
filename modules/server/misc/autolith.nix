@@ -17,7 +17,7 @@
     XDG_CACHE_HOME = "${home}/.cache";
   };
   # sshd runs the login shell even for a remote command. Skip all rc files.
-  shell = pkgs.writeShellScript "autolith-shell" ''
+  shell = pkgs.writeShellScriptBin "autolith-shell" ''
     set -eu
     umask 077
     if ! ${ctl} is-active --quiet autolith.service; then
@@ -43,7 +43,7 @@ in {
       inherit home;
       createHome = true;
       homeMode = "0700";
-      shell = "${shell}";
+      shell = shell // {shellPath = "/bin/autolith-shell";};
       openssh.authorizedKeys.keys =
         map (key: ''from="100.64.0.0/10,fd7a:115c:a1e0::/48",restrict,pty ${key}'')
         config.users.users.${config.qgroget.user.username}.openssh.authorizedKeys.keys;
