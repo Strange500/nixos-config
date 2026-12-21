@@ -15,8 +15,46 @@
     (map (svc: svc.traefikDynamicConfig) (lib.attrValues services));
   tomlFmt = pkgs.formats.toml {};
   traefikDynamicConfigFile = tomlFmt.generate "traefik-dynamic.toml" mergedTraefikConfig;
+  notFoundPage = pkgs.writeTextDir "404.html" ''
+    <!doctype html>
+    <html lang="fr">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>404 — Page introuvable | QGroget</title>
+        <style>
+          :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+          body { min-height: 100vh; margin: 0; display: grid; place-items: center; background: #10131c; color: #f3f4f6; }
+          main { max-width: 34rem; padding: 2rem; text-align: center; }
+          strong { color: #a78bfa; font-size: clamp(5rem, 18vw, 9rem); line-height: 1; }
+          h1 { margin: 1rem 0; font-size: 1.8rem; }
+          p { color: #b7bac7; line-height: 1.6; }
+          a { display: inline-block; margin-top: 1rem; padding: .75rem 1rem; border-radius: .6rem; background: #8b5cf6; color: white; text-decoration: none; }
+          a:hover { background: #7c3aed; }
+        </style>
+      </head>
+      <body>
+        <main>
+          <strong>404</strong>
+          <h1>Page introuvable</h1>
+          <p>Cette adresse n’existe pas ou n’est plus disponible.</p>
+          <a href="https://qgroget.com/">Retour à l’accueil</a>
+        </main>
+      </body>
+    </html>
+  '';
 in {
   config = {
+    services.nginx = {
+      enable = true;
+      virtualHosts."not-found.local" = {
+        listen = [{addr = "127.0.0.1"; port = 8089;}];
+        root = "${notFoundPage}";
+        locations."= /404.html".tryFiles = "/404.html =404";
+        locations."/".extraConfig = "return 404;";
+      };
+    };
+
     systemd.services.qgroget.serviceConfig.WorkingDirectory = "/var/lib/traefik";
 
     systemd.tmpfiles.rules = [
@@ -171,6 +209,13 @@ in {
           middlewares =
             dynamicHttp.middlewares
             // {
+              not-found = {
+                errors = {
+                  status = ["404"];
+                  service = "not-found";
+                  query = "/{status}.html";
+                };
+              };
               geoblock-fr = {
                 plugin = {
                   geoblock = {
@@ -190,6 +235,9 @@ in {
                 };
               };
             };
+          services = dynamicHttp.services // {
+            not-found.loadBalancer.servers = [{url = "http://127.0.0.1:8089";}];
+          };
         };
 
       tls = {

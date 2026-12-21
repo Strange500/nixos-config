@@ -104,10 +104,14 @@ with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as temp:
         sso["forwardAuth"]["address"] = f"http://127.0.0.1:{forward.server_port}/api/authz/forward-auth"
         dynamic = {"http": {
             "routers": {"hermes-webui": router},
-            "services": {"hermes-webui": {"loadBalancer": {"servers": [{"url": f"http://127.0.0.1:{backend.server_port}"}]}}},
+            "services": {
+                "hermes-webui": {"loadBalancer": {"servers": [{"url": f"http://127.0.0.1:{backend.server_port}"}]}},
+                "not-found": config["notFoundService"],
+            },
             "middlewares": {
                 "SSO": sso,
                 "hermes-webui-strip-identity": config["strip"],
+                "not-found": config["notFound"],
                 "googlenoindex": {"headers": {"customResponseHeaders": {"X-Robots-Tag": "noindex"}}},
             },
         }}

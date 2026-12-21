@@ -16,7 +16,10 @@
       if builtins.hasAttr "middlewares" service
       then service.middlewares
       else [];
-    finalMiddlewares = baseMiddlewares ++ lib.optional (name != "portfolio") "googlenoindex";
+    finalMiddlewares =
+      baseMiddlewares
+      ++ ["not-found"]
+      ++ lib.optional (name != "portfolio") "googlenoindex";
   in
     {
       rule = "Host(`${
