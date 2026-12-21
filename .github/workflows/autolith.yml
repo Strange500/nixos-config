@@ -1,7 +1,6 @@
 name: Autolith
 on:
-  push:
-    branches: [feat/autolith-server]
+  pull_request:
 permissions:
   contents: read
 jobs:
