@@ -46,23 +46,18 @@ in
         };
       };
       testScript = ''
-        import json
         machine.wait_for_unit("autolith.service")
         machine.wait_for_unit("sshd.service")
         machine.succeed("ssh-keygen -q -t ed25519 -N \"\" -f /root/id && cp /root/id.pub /etc/ssh/test-autolith.pub")
         ssh = "ssh -T -i /root/id -o StrictHostKeyChecking=accept-new -o BatchMode=yes autolith@localhost "
         machine.succeed(ssh + "autolith status")
         machine.succeed(ssh + "autolith new --detached")
-        request = json.dumps(dict(jsonrpc="2.0", id=1, method="initialize",
-                                  params=dict(protocolVersion=1, clientCapabilities={})))
-        result = machine.succeed(f"echo '{request}' | timeout 120 {ssh}autolith acp")
-        response = json.loads(result)
-        assert response["id"] == 1 and response["result"]["protocolVersion"] == 1
+        machine.succeed(f"timeout 120 ${pkgs.python3}/bin/python ${./acp.py} {ssh}autolith acp")
         machine.succeed("systemctl stop autolith")
         machine.fail(ssh + "autolith status")
         machine.fail("systemctl is-active autolith")
         machine.succeed("systemctl start autolith")
-        machine.succeed("systemctl kill -s KILL autolith")
+        machine.succeed("systemctl kill --kill-whom=all -s KILL autolith")
         machine.wait_until_succeeds("test $(systemctl show -p NRestarts --value autolith) -ge 1 && systemctl is-active autolith")
         machine.succeed(ssh + "'echo durable > marker'")
         machine.succeed("restic -r /repo --insecure-no-password init")
