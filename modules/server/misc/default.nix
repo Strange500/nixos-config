@@ -5,6 +5,7 @@
     ./misc.nix
     # ./forgero.nix
     ./scrutiny.nix
+    ./autolith.nix
     ./hermes.nix
     ./hermes-webui.nix
     ./honcho.nix

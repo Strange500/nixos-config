@@ -119,7 +119,7 @@ in {
         };
         extraConfig = ''
           Match LocalPort 22
-          AllowUsers ${config.qgroget.user.username} workflow hermes
+          AllowUsers ${config.qgroget.user.username} workflow hermes${lib.optionalString (config.qgroget.server.autolith.enable or false) " autolith"}
         '';
 
         hostKeys = [
