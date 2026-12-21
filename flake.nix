@@ -317,6 +317,10 @@
       sopsActivationTest = import ./tests/sops-activation {
         inherit pkgs nixpkgs sops-nix;
       };
+      autolithTest = import ./tests/autolith {
+        inherit pkgs inputs;
+        server = inputs.self.nixosConfigurations.Server;
+      };
       hermesWebuiTest = import ./tests/hermes-webui {
         inherit pkgs;
         serverConfig = inputs.self.nixosConfigurations.Server.config;

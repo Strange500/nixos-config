@@ -4,12 +4,13 @@ on:
 permissions:
   contents: read
 jobs:
-  smoke:
+  integration:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
       - run: nix eval --raw '.#nixosConfigurations.Server.config.systemd.units."autolith.service".text'
-      - run: |
-          pkg=$(nix build --no-link --print-out-paths --impure --expr '(builtins.getFlake (toString ./.)).inputs.autolith.packages.x86_64-linux.autolith-headless')
-          "$pkg/bin/autolith" --help
+      - run: nix build .#checks.x86_64-linux.autolithTest --no-link -L

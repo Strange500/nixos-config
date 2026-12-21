@@ -2,7 +2,6 @@
   config = {
     qgroget = {
       server = {
-        autolith.enable = true;
         domain = "qgroget.com";
         test.enable = false;
         calibre-importer.enable = true;
