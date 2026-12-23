@@ -9,7 +9,7 @@
     extraArgs = ["--cpu"];
   };
 
-  # Bound CPU inference and prevent local users from bypassing the proxy.
+  # Bound CPU inference and allow only Traefik and Autolith to reach the backend.
   systemd.services.comfyui = {
     requires = ["firewall.service"];
     after = ["firewall.service"];
@@ -18,10 +18,12 @@
     serviceConfig.RequiresMountsFor = ["/var/lib/comfyui"];
   };
   networking.firewall.extraCommands = ''
-    iptables -I OUTPUT 1 -p tcp -d 127.0.0.1 --dport 8188 -m owner ! --uid-owner traefik -j REJECT --reject-with tcp-reset
+    iptables -I OUTPUT 1 -p tcp -d 127.0.0.1 --dport 8188 -m owner ! --uid-owner traefik -m owner ! --uid-owner autolith -j REJECT --reject-with tcp-reset
+    # Remove the previous guard after inserting its replacement, including on firewall reload.
+    iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 8188 -m owner ! --uid-owner traefik -j REJECT --reject-with tcp-reset 2>/dev/null || true
   '';
   networking.firewall.extraStopCommands = ''
-    iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 8188 -m owner ! --uid-owner traefik -j REJECT --reject-with tcp-reset 2>/dev/null || true
+    iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 8188 -m owner ! --uid-owner traefik -m owner ! --uid-owner autolith -j REJECT --reject-with tcp-reset 2>/dev/null || true
   '';
   assertions = [
     {
