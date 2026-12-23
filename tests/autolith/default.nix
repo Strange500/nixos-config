@@ -38,6 +38,10 @@ in
           };
           environment.systemPackages = [pkgs.restic];
           systemd.services.restic-backups-autolith = {
+            environment = {
+              HOME = "/root";
+              XDG_CACHE_HOME = "/root/.cache";
+            };
             serviceConfig.Type = "oneshot";
             script = ''
               if systemctl is-active --quiet autolith; then exit 1; fi
