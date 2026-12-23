@@ -7,4 +7,4 @@
 
 ## Topics
 
-Add links to relevant topic notes here as they are created.
+- [ComfyUI](topics/comfyui.md): Server route, persistence, CPU backend, and configuration check.

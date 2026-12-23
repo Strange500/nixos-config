@@ -8,6 +8,7 @@
     ./autolith.nix
     ./hermes.nix
     ./hermes-webui.nix
+    ./comfyui.nix
     ./honcho.nix
   ];
 }

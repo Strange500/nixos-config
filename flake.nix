@@ -321,6 +321,10 @@
         inherit pkgs inputs;
         server = inputs.self.nixosConfigurations.Server;
       };
+      comfyuiTest = import ./tests/comfyui {
+        inherit pkgs;
+        serverConfig = inputs.self.nixosConfigurations.Server.config;
+      };
       hermesWebuiTest = import ./tests/hermes-webui {
         inherit pkgs;
         serverConfig = inputs.self.nixosConfigurations.Server.config;
