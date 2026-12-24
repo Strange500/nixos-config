@@ -10,6 +10,13 @@ pkgs.testers.runNixOSTest {
       group = "traefik";
     };
     users.groups.traefik = {};
+    # The host firewall rules match on --uid-owner autolith as well; the user
+    # must exist on the test machine or iptables rejects the rule.
+    users.users.autolith = {
+      isSystemUser = true;
+      group = "autolith";
+    };
+    users.groups.autolith = {};
     networking.firewall = {
       enable = true;
       # Exercise the exact evaluated host rules, not a copied approximation.
