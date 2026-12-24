@@ -2,7 +2,7 @@
   description = "Nixos config flake";
 
   inputs = {
-    autolith.url = "github:lambda-symbolics/autolith/63d6e2eaad863ce46b16922c699b329231208b77";
+    autolith.url = "github:lambda-symbolics/autolith";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     home-manager = {

@@ -40,7 +40,7 @@ in
             script = ''
               if systemctl is-active --quiet autolith; then exit 1; fi
               test ! -e /run/fail-backup || exit 1
-              ${pkgs.restic}/bin/restic -r /repo --insecure-no-password backup /persist/autolith
+              ${pkgs.restic}/bin/restic --no-cache -r /repo --insecure-no-password backup /persist/autolith
             '';
           };
         };
