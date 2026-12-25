@@ -23,6 +23,8 @@ in
   assert cfg.users.users.hermes.home == "/home/hermes" && cfg.virtualisation.quadlet.containers.hermes.autoStart;
     pkgs.testers.runNixOSTest {
       name = "autolith";
+      # Fail with driver diagnostics before the CI job's one-hour deadline.
+      globalTimeout = 900;
       nodes.machine = {lib, ...}: {
         imports = [../../modules/server/options.nix ../../modules/server/misc/autolith.nix];
         options.qgroget.user.username = lib.mkOption {default = "root";};
@@ -36,6 +38,10 @@ in
           };
           environment.systemPackages = [pkgs.restic];
           systemd.services.restic-backups-autolith = {
+            environment = {
+              HOME = "/root";
+              XDG_CACHE_HOME = "/root/.cache";
+            };
             serviceConfig.Type = "oneshot";
             script = ''
               if systemctl is-active --quiet autolith; then exit 1; fi
@@ -46,26 +52,41 @@ in
         };
       };
       testScript = ''
-        machine.wait_for_unit("autolith.service")
-        machine.wait_for_unit("sshd.service")
-        machine.succeed("ssh-keygen -q -t ed25519 -N \"\" -f /root/id && cp /root/id.pub /etc/ssh/test-autolith.pub")
-        ssh = "ssh -T -i /root/id -o StrictHostKeyChecking=accept-new -o BatchMode=yes autolith@localhost "
-        machine.succeed(ssh + "autolith status")
-        machine.succeed(ssh + "autolith new --detached")
-        machine.succeed(f"timeout 120 ${pkgs.python3}/bin/python ${./acp.py} {ssh}autolith acp")
-        machine.succeed("systemctl stop autolith")
-        machine.fail(ssh + "autolith status")
-        machine.fail("systemctl is-active autolith")
-        machine.succeed("systemctl start autolith")
-        machine.succeed("systemctl kill --kill-whom=all -s KILL autolith")
-        machine.wait_until_succeeds("test $(systemctl show -p NRestarts --value autolith) -ge 1 && systemctl is-active autolith")
-        machine.succeed(ssh + "'echo durable > marker'")
-        machine.succeed("restic -r /repo --insecure-no-password init")
-        machine.succeed("systemctl start restic-backups-autolith")
-        machine.wait_for_unit("autolith.service")
-        machine.succeed("restic -r /repo --insecure-no-password restore latest --target /restore && grep durable /restore/persist/autolith/work/marker")
-        machine.succeed("touch /run/fail-backup")
-        machine.fail("systemctl start restic-backups-autolith")
-        machine.wait_for_unit("autolith.service")
+        import shlex
+
+        def run(command, expected=0, timeout=180):
+            with machine.nested(command):
+                # Bound whole compound commands and kill even an unresponsive child.
+                bounded = f"timeout --kill-after=10 {timeout} bash -euo pipefail -c {shlex.quote(command)} </dev/null"
+                status, output = machine.execute(bounded, timeout=timeout + 15)
+                machine.log(output)
+                # A timeout (124/137) or SSH transport failure (255) must never
+                # satisfy an expected application failure.
+                assert status == expected, f"{command}: expected exit {expected}, got {status}: {output}"
+
+        machine.wait_for_unit("autolith.service", timeout=180)
+        machine.wait_for_unit("sshd.service", timeout=180)
+        run("ssh-keygen -q -t ed25519 -N \"\" -f /root/id && cp /root/id.pub /etc/ssh/test-autolith.pub")
+        ssh = "ssh -T -i /root/id -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 autolith@localhost "
+        # One-shot SSH commands must not consume the test driver's shell input.
+        # ACP instead gets a private bidirectional pipe from acp.py (no -n).
+        oneshot = ssh.replace("ssh -T", "ssh -nT", 1)
+        run(oneshot + "autolith status")
+        run(oneshot + "autolith new --detached")
+        run(f"${pkgs.python3}/bin/python ${./acp.py} {ssh}autolith acp", timeout=120)
+        run("systemctl stop autolith")
+        run(oneshot + "autolith status", expected=1)
+        run("systemctl is-active autolith", expected=3)
+        run("systemctl start autolith")
+        run("systemctl kill --kill-whom=all -s KILL autolith")
+        machine.wait_until_succeeds("timeout --kill-after=5 10 bash -euo pipefail -c 'test $(systemctl show -p NRestarts --value autolith) -ge 1 && systemctl is-active autolith' </dev/null", timeout=180)
+        run(oneshot + "'echo durable > marker'")
+        run("restic -r /repo --insecure-no-password init")
+        run("systemctl start restic-backups-autolith")
+        machine.wait_for_unit("autolith.service", timeout=180)
+        run("restic -r /repo --insecure-no-password restore latest --target /restore && grep durable /restore/persist/autolith/work/marker")
+        run("touch /run/fail-backup")
+        run("systemctl start restic-backups-autolith", expected=1)
+        machine.wait_for_unit("autolith.service", timeout=180)
       '';
     }
