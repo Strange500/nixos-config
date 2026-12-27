@@ -41,8 +41,8 @@ in {
   };
   questarr = pin.mkPinnedImage {
     imageName = "ghcr.io/doezer/questarr";
-    imageDigest = "sha256:495a1648f1ad8dddd4c7f96b4bf817d9d061bfd5608ef520522f0d891415e972";
-    sha256 = "sha256-6yorp9qwMqzc/YKifmC7gwiYgHSlM1DBM6SKUHJKgB8=";
+    imageDigest = "sha256:28aca257d0a1b3c59e3ed9c001dd0f723f6fbc8b4e82c71a0ff3aabde47c288d";
+    sha256 = "sha256-4pfN18PwD/70MRYI0YmPcmwA/zHiStI7TSTGy/ucPyw=";
   };
 
   # --- downloaders ---
