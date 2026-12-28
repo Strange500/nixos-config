@@ -57,6 +57,8 @@ in {
     sha256 = "sha256-jBlHb95ksquCG6vYyP8ZPLSiNXE1WsZQjTdqxHx4thI=";
   };
 
+  letta = import ./misc/letta-image.nix {inherit pkgs;};
+
   # --- hermes ---
   hermes = pin.mkPinnedImage {
     imageName = "docker.io/nousresearch/hermes-agent";

@@ -7,6 +7,7 @@
     ./scrutiny.nix
     ./autolith.nix
     ./hermes.nix
+    ./letta.nix
     ./hermes-webui.nix
     ./comfyui.nix
     ./honcho.nix
