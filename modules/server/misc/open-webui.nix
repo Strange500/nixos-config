@@ -37,6 +37,11 @@ in {
   };
 
   services.open-webui = {
+    # Open WebUI imports FastAPI instrumentation only when OTEL is enabled.
+    # The pinned instrumentation 0.64b0 is incompatible with FastAPI 0.162.
+    package = pkgs.open-webui.overridePythonAttrs (old: {
+      dependencies = builtins.filter (dep: (dep.pname or "") != "opentelemetry-instrumentation-fastapi") old.dependencies;
+    });
     enable = true;
     host = "127.0.0.1";
     port = 8790;
@@ -48,6 +53,7 @@ in {
       ENABLE_SIGNUP = "False";
       ENABLE_PERSISTENT_CONFIG = "False";
       ENABLE_OLLAMA_API = "False";
+      ENABLE_OTEL = "False";
       OPENAI_API_BASE_URL = "http://127.0.0.1:4500/v1";
       DEFAULT_MODELS = "Personnel";
       DO_NOT_TRACK = "True";
