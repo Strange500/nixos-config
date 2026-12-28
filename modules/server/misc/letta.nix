@@ -15,7 +15,8 @@ in {
       name = "letta";
       image = "docker-archive:${images.letta}";
       user = "10001:10001";
-      volumes = ["${home}:/data:Z"];
+      publishPorts = ["127.0.0.1:4500:4500"];
+      volumes = ["${home}:/data:Z" "/persist/letta-keys/token:/run/letta-token:ro,Z"];
       # Only forward Honcho's OpenRouter key from the host service environment.
       podmanArgs = ["--env=OPENAI_API_KEY"];
     };
@@ -24,7 +25,11 @@ in {
       Restart = "always";
       RestartSec = "5s";
     };
-    unitConfig.RequiresMountsFor = [home];
+    unitConfig = {
+      RequiresMountsFor = [home];
+      Requires = ["letta-keys.service"];
+      After = ["letta-keys.service"];
+    };
   };
 
   qgroget.backups.letta = {

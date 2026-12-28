@@ -1,0 +1,118 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  cfg = config.services.open-webui;
+  domain = "chat.${config.qgroget.server.domain}";
+  keys = "/persist/letta-keys";
+  guard = "-p tcp -d 127.0.0.1 --dport 8790 -m owner ! --uid-owner traefik -j REJECT --reject-with tcp-reset";
+in {
+  # Keep both secrets out of the store. Only the API token enters the container.
+  systemd.services.letta-keys = {
+    unitConfig.RequiresMountsFor = ["/persist"];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      UMask = "0077";
+    };
+    path = [pkgs.openssl pkgs.coreutils];
+    script = ''
+      set -eu
+      install -d -m0700 ${keys}
+      cd ${keys}
+      if [ ! -s token ]; then
+        openssl rand -hex 32 > token.tmp
+        chown 10001:10001 token.tmp
+        mv token.tmp token
+      fi
+      if [ ! -s secret ]; then
+        openssl rand -hex 32 > secret.tmp
+        mv secret.tmp secret
+      fi
+      printf 'OPENAI_API_KEY=%s\nWEBUI_SECRET_KEY=%s\n' "$(cat token)" "$(cat secret)" > webui.env.tmp
+      mv webui.env.tmp webui.env
+    '';
+  };
+
+  services.open-webui = {
+    enable = true;
+    host = "127.0.0.1";
+    port = 8790;
+    environmentFile = "${keys}/webui.env";
+    environment = {
+      WEBUI_URL = "https://${domain}";
+      WEBUI_AUTH_TRUSTED_EMAIL_HEADER = "Remote-Email";
+      WEBUI_AUTH_TRUSTED_NAME_HEADER = "Remote-Name";
+      ENABLE_SIGNUP = "False";
+      ENABLE_PERSISTENT_CONFIG = "False";
+      ENABLE_OLLAMA_API = "False";
+      OPENAI_API_BASE_URL = "http://127.0.0.1:4500/v1";
+      DEFAULT_MODELS = "Personnel";
+      DO_NOT_TRACK = "True";
+      ANONYMIZED_TELEMETRY = "False";
+    };
+  };
+
+  users.groups.open-webui = {};
+  users.users.open-webui = {
+    group = "open-webui";
+    isSystemUser = true;
+  };
+  systemd.services.open-webui = {
+    requires = ["letta-keys.service" "firewall.service"];
+    wants = ["letta.service"];
+    after = ["letta-keys.service" "firewall.service" "letta.service"];
+    partOf = ["firewall.service"];
+    serviceConfig = {
+      DynamicUser = lib.mkForce false;
+      User = "open-webui";
+      Group = "open-webui";
+      StateDirectoryMode = "0700";
+    };
+  };
+
+  # As for Hermes WebUI, only Traefik may supply trusted identity headers.
+  networking.firewall.extraCommands = ''
+    iptables -I OUTPUT 1 ${guard}
+  '';
+  networking.firewall.extraStopCommands = ''
+    iptables -D OUTPUT ${guard} 2>/dev/null || true
+  '';
+  assertions = [{
+    assertion = config.networking.firewall.enable && !config.networking.nftables.enable
+      && cfg.host == "127.0.0.1" && cfg.port == 8790 && !cfg.openFirewall;
+    message = "Open WebUI trusted headers require the Traefik-only iptables guard.";
+  }];
+
+  qgroget.services.open-webui = {
+    subdomain = "chat";
+    url = "http://127.0.0.1:8790";
+    type = "public";
+    middlewares = ["chat-strip-identity" "SSO"];
+    traefikDynamicConfig.http.middlewares.chat-strip-identity.headers.customRequestHeaders = {
+      Remote-User = "";
+      Remote-Groups = "";
+      Remote-Email = "";
+      Remote-Name = "";
+    };
+    persistedData = [{
+      directory = cfg.stateDir;
+      user = "open-webui";
+      group = "open-webui";
+      mode = "0700";
+    }];
+    journalctl = true;
+    unitName = "open-webui.service";
+  };
+  services.authelia.instances.qgroget.settings.access_control.rules = lib.mkBefore [{
+    inherit domain;
+    policy = "two_factor";
+    subject = ["user:${config.qgroget.user.username}"];
+  }];
+  qgroget.backups.open-webui = {
+    paths = [cfg.stateDir keys];
+    systemdUnits = ["open-webui.service"];
+  };
+}

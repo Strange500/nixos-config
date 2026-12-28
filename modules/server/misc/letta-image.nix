@@ -31,7 +31,8 @@
       echo "$id" > "$HOME/agent-id.tmp"
       mv "$HOME/agent-id.tmp" "$HOME/agent-id"
     fi
-    exec letta server --listen ws://127.0.0.1:4500
+    exec letta server --listen ws://0.0.0.0:4500 --openai-api \
+      --ws-auth capability-token --ws-token-file /run/letta-token
   '';
   personal = pkgs.writeShellScriptBin "personnel" ''
     set -eu
