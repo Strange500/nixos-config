@@ -17,11 +17,8 @@ in {
       user = "10001:10001";
       publishPorts = ["127.0.0.1:4500:4500"];
       volumes = ["${home}:/data:Z" "/persist/letta-keys/token:/run/letta-token:ro,Z"];
-      # Only forward Honcho's OpenRouter key from the host service environment.
-      podmanArgs = ["--env=OPENAI_API_KEY"];
     };
     serviceConfig = {
-      EnvironmentFile = config.sops.secrets."server/honcho/env".path;
       Restart = "always";
       RestartSec = "5s";
     };
