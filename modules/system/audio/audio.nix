@@ -6,12 +6,13 @@
 }: {
   config = lib.mkIf (config.qgroget.nixos.isDesktop) {
     security.rtkit.enable = true;
+    # Use pw-jack for JACK clients without changing LD_LIBRARY_PATH globally.
+    environment.systemPackages = [config.services.pipewire.package.jack];
     services.pipewire = {
       enable = true;
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      jack.enable = true;
     };
 
     systemd.user.services.mpris-proxy = {

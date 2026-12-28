@@ -1,4 +1,5 @@
 {
+  inputs,
   pkgs,
   lib,
   config,
@@ -36,7 +37,7 @@ in {
     with pkgs;
       [
         devbox
-        devenv
+        inputs.devenv-nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.devenv
         libnotify
         pre-commit
         alejandra

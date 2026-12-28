@@ -40,8 +40,11 @@
     # --- UI & Theme ---
     theme = {
       enable = true;
-      name = "tokyonight";
-      style = "night";
+      default = "tokyonight";
+      themes.tokyonight = {
+        enable = true;
+        setupOpts.style = "night";
+      };
     };
 
     ui.noice.enable = true; # Modern popups

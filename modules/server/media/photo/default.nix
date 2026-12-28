@@ -1,6 +1,5 @@
 {
   config,
-  lib,
   ...
 }: let
   cfg = {
@@ -194,7 +193,7 @@
       autoRegister = true;
       buttonText = "Login with Authelia";
       clientId = "-ROJj~WXyt3RFIl2s4sCKE3zv45wKOiopJ8wwYiCawYJZ8BNEqnDZQzgZxJ4_5jMstT2bfRU";
-      clientSecret = "__SECRET__";
+      clientSecret._secret = config.sops.secrets."server/immich/oidc-client-secret".path;
       defaultStorageQuota = 50;
       enabled = true;
       issuerUrl = "https://auth.${config.qgroget.server.domain}/.well-known/openid-configuration";
@@ -302,13 +301,9 @@ in {
       name = "immich";
     };
     secretsFile = "${config.sops.secrets."server/immich/env".path}";
-    # IMPORTANT: Don't emit a config.json into /nix/store; we'll write it at runtime.
-    settings = null;
-
-    # Point Immich at our runtime JSON.
-    environment = {
-      IMMICH_CONFIG_FILE = "/run/immich/immich.json";
-    };
+    # The NixOS module resolves _secret via systemd credentials at startup.
+    settings = immichConfig;
+    ignoreDBConfig = true;
   };
 
   users.users.immich-pg = {
@@ -358,36 +353,6 @@ in {
     };
     "server/immich/env" = {
     };
-  };
-
-  #    Inject it into the immich-server service as a systemd credential and
-  #    render the full config file in preStart, splicing the secret in on-the-fly.
-  systemd.services."immich-server" = {
-    serviceConfig.LoadCredential = lib.mkAfter [
-      "oidc_secret:${config.sops.secrets."server/immich/oidc-client-secret".path}"
-    ];
-
-    preStart = lib.mkAfter ''
-      set -eu
-      cred="$CREDENTIALS_DIRECTORY/oidc_secret"
-      if [ ! -s "$cred" ]; then
-        echo "[immich] Missing OIDC secret at $cred" >&2
-        exit 1
-      fi
-
-      secret="$(cat "$cred")"
-
-      install -d -m0750 -o ${config.services.immich.user} -g ${config.services.immich.group} /run/immich
-
-      # Render the entire Immich configuration as JSON (single source of truth)
-      cat > /run/immich/immich.json <<'JSON'
-      ${builtins.toJSON immichConfig}
-      JSON
-
-      sed -i "s#__SECRET__#''${secret}#g" /run/immich/immich.json
-      chown ${config.services.immich.user}:${config.services.immich.group} /run/immich/immich.json
-      chmod 0400 /run/immich/immich.json
-    '';
   };
 
   services.authelia.instances.qgroget.settings = {

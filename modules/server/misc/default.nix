@@ -8,6 +8,7 @@
     ./autolith.nix
     ./hermes.nix
     ./letta.nix
+    ./open-webui.nix
     ./hermes-webui.nix
     ./comfyui.nix
     ./honcho.nix

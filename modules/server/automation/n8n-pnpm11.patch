@@ -1,0 +1,162 @@
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -983,3 +983,3 @@
+       yaml:
+-        specifier: 'catalog:'
++        specifier: 2.8.3
+         version: 2.8.3
+@@ -1082,6 +1082,6 @@
+       undici:
+-        specifier: catalog:undici-v7
++        specifier: ^7.29.0
+         version: 7.29.0
+       yaml:
+-        specifier: 'catalog:'
++        specifier: 2.8.3
+         version: 2.8.3
+@@ -1225,3 +1225,3 @@
+       undici:
+-        specifier: catalog:undici-v7
++        specifier: ^7.29.0
+         version: 7.29.0
+@@ -1355,4 +1355,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       zod:
+@@ -1583,3 +1583,3 @@
+       undici:
+-        specifier: catalog:undici-v7
++        specifier: ^7.29.0
+         version: 7.29.0
+@@ -1647,4 +1647,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       vitest:
+@@ -2191,4 +2191,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       xss:
+@@ -2341,4 +2341,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       zod:
+@@ -2808,3 +2808,3 @@
+       undici:
+-        specifier: catalog:undici-v7
++        specifier: ^7.29.0
+         version: 7.29.0
+@@ -3223,4 +3223,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       vitest:
+@@ -3505,4 +3505,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       vm2:
+@@ -4139,4 +4139,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       zod:
+@@ -4641,4 +4641,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       validator:
+@@ -4659,3 +4659,3 @@
+       yaml:
+-        specifier: 'catalog:'
++        specifier: 2.8.3
+         version: 2.8.3
+@@ -4957,4 +4957,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       winston:
+@@ -5091,3 +5091,3 @@
+       highlight.js:
+-        specifier: catalog:frontend
++        specifier: 11.12.0
+         version: 11.12.0
+@@ -5100,4 +5100,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       vue:
+@@ -5333,3 +5333,3 @@
+       highlight.js:
+-        specifier: catalog:frontend
++        specifier: 11.12.0
+         version: 11.12.0
+@@ -6386,3 +6386,3 @@
+       highlight.js:
+-        specifier: catalog:frontend
++        specifier: 11.12.0
+         version: 11.12.0
+@@ -6470,4 +6470,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       v-code-diff:
+@@ -6542,3 +6542,3 @@
+       yaml:
+-        specifier: 'catalog:'
++        specifier: 2.8.3
+         version: 2.8.3
+@@ -7043,4 +7043,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       vm2:
+@@ -7209,3 +7209,3 @@
+       yaml:
+-        specifier: 'catalog:'
++        specifier: 2.8.3
+         version: 2.8.3
+@@ -7255,3 +7255,3 @@
+       undici:
+-        specifier: catalog:undici-v7
++        specifier: ^7.29.0
+         version: 7.29.0
+@@ -7277,3 +7277,3 @@
+       yaml:
+-        specifier: 'catalog:'
++        specifier: 2.8.3
+         version: 2.8.3
+@@ -7571,4 +7571,4 @@
+       uuid:
+-        specifier: 'catalog:'
+-        version: 11.1.1
++        specifier: 13.0.1
++        version: 13.0.1
+       xml2js:
