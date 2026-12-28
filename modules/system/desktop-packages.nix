@@ -85,7 +85,8 @@
       pkgs.gnome-control-center
     ]
     ++ lib.optionals (config.qgroget.nixos.desktop.desktopEnvironment == "niri") [
-      pkgs.pywalfox-native
+      # The Python distribution is named pywalfox in upstream setup.py.
+      (pkgs.pywalfox-native.overrideAttrs {pname = "pywalfox";})
       pkgs.xwayland-satellite
     ]
   );

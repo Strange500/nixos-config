@@ -22,6 +22,8 @@ in {
     };
   };
   services.n8n = {
+    # Use the patched pnpm 11 release for both dependency fetching and build.
+    package = pkgs.n8n.override {pnpm_11_27_0 = pkgs.pnpm_11;};
     enable = true;
     environment = {
       WEBHOOK_URL = "https://n8n.${config.qgroget.server.domain}";
