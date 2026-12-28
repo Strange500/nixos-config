@@ -9,3 +9,4 @@
 
 - [ComfyUI](topics/comfyui.md): Server route, persistence, CPU backend, and configuration check.
 - [Letta Code](daily/2026-12-28.md) uses the Server Quadlet and a private persistent home.
+- [Postiz](daily/2026-12-28.md#postiz) and independent YouTube analytics. See `docs/postiz.md`.

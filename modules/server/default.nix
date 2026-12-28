@@ -14,6 +14,7 @@
     ./backup
     ./misc
     ./automation
+    ./postiz
     ./comin.nix
     ./nix-cache.nix
     # ./homeAssistant
