@@ -117,6 +117,8 @@
       url = "github:nlewo/comin/v0.14.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # devenv 2.4 bundles Nix 2.35, which still requires libgit2 1.x.
+    devenv-nixpkgs.url = "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575";
     scrutiny-nixpkgs.url = "github:Samasaur1/nixpkgs/3d83e50bd8f1336dfc55c627fdf52f96512ef8f6";
   };
 
