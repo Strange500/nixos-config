@@ -40,7 +40,7 @@ in {
               outputHash = "sha256-NCg9L4Z668p6p+GsAgvRiPNoimBlMd/LVjDjXkLDjK8=";
             });
         });
-    enable = true;
+    enable = false;
     environment = {
       WEBHOOK_URL = "https://n8n.${config.qgroget.server.domain}";
       N8N_HOST = "n8n.${config.qgroget.server.domain}";
@@ -50,7 +50,7 @@ in {
     };
 
     taskRunners = {
-      enable = true;
+      enable = config.services.n8n.enable;
       environment = {
         N8N_RUNNERS_AUTH_TOKEN_FILE = config.sops.secrets."server/n8n/secretKey".path;
       };
@@ -58,14 +58,14 @@ in {
     };
   };
 
-  qgroget.services.n8n = {
+  qgroget.services.n8n = lib.mkIf config.services.n8n.enable {
     subdomain = "n8n";
     url = "http://127.0.0.1:5678";
     type = "public";
-    persistedData = [
-      "/var/lib/private/n8n"
-    ];
   };
+
+  # Keep workflow data persistent even while n8n is disabled.
+  environment.persistence."/persist".directories = ["/var/lib/private/n8n"];
 
   security.sudo.extraRules = [
     {
