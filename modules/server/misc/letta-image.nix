@@ -21,8 +21,7 @@
   letta = pkgs.writeShellScriptBin "letta" ''
     set -eu
     umask 077
-    export OPENROUTER_API_KEY="''${OPENAI_API_KEY:?Missing Honcho OpenRouter key}"
-    unset OPENAI_API_KEY
+    unset OPENAI_API_KEY OPENROUTER_API_KEY
     exec ${payload}/bin/node ${payload}/app/letta.js --backend local "$@"
   '';
   start = pkgs.writeShellScript "letta-start" ''
@@ -31,13 +30,37 @@
     if [ ! -s "$HOME/agent-id" ]; then
       id=$(letta agents list --name Personnel | jq -er '.items | if length > 1 then error("Ambiguous agent") else .[0].id // "" end')
       if [ -z "$id" ]; then
-        id=$(letta agents create --name Personnel --pinned --model openrouter/z-ai/glm-4.7-flash | jq -er .id)
+        id=$(letta agents create --name Personnel --pinned --model openai/gpt-6-astra | jq -er .id)
       fi
       echo "$id" > "$HOME/agent-id.tmp"
       mv "$HOME/agent-id.tmp" "$HOME/agent-id"
     fi
     exec letta server --listen ws://0.0.0.0:4500 --openai-api \
       --ws-auth capability-token --ws-token-file /run/letta-token
+  '';
+  check = pkgs.writeShellScriptBin "personnel-check" ''
+    set -euo pipefail
+    fail() { echo "$1" >&2; exit 1; }
+    for key in OPENAI_API_KEY OPENROUTER_API_KEY; do
+      if [[ -v "$key" ]]; then fail "Unexpected provider key in container"; fi
+    done
+    id=$(cat "$HOME/agent-id")
+    root="$HOME/.letta/lc-local-backend"
+    mem="$root/memfs/$id/memory"
+    git -C "$mem" cat-file -e HEAD:MEMORY.md || fail "Missing MemFS v2 index"
+    echo "MemFS $(git -C "$mem" rev-parse --short HEAD)"
+    letta model get --agent "$id" 2>/dev/null | jq -er '
+      select(.model | startswith("openai/")) |
+      "OpenAI model configured, medium effort: \(.model_settings.reasoning_effort == "medium")"
+    ' 2>/dev/null || fail "Check agent model or CLI"
+    jq -e '
+      [.providers[] | select(.auth.type == "api" and .auth.key != "not-needed")] as $keys |
+      ($keys | length) == 0 and
+      any(.providers[]; .auth.type == "oauth" and
+        (.name == "openai" or .provider_type == "openai") and
+        (.auth.access | strings | length > 0))
+    ' "$root/providers/auth.json" >/dev/null 2>&1 || fail "Check OpenAI OAuth or stored API credentials"
+    echo "OpenAI OAuth present, no stored API key detected (offline check)"
   '';
   personal = pkgs.writeShellScriptBin "personnel" ''
     set -eu
@@ -48,7 +71,7 @@ in
     name = "letta-code";
     tag = version;
     contents = with pkgs; [
-      letta personal bashInteractive coreutils gitMinimal jq ripgrep gnugrep gnused
+      letta personal check bashInteractive coreutils gitMinimal jq ripgrep gnugrep gnused
       dockerTools.caCertificates dockerTools.usrBinEnv
     ];
     extraCommands = ''
