@@ -1,5 +1,13 @@
 {lib, ...}: {
   config = {
+    # Reuse signed CI builds, including Autolith's custom SBCL runtime.
+    nix.settings = {
+      substituters = ["https://strange500.cachix.org"];
+      trusted-public-keys = [
+        "strange500.cachix.org-1:+SKOjD2jz0xYZENELY8/bPSENmKy6SeHiFnwV0dLp0I="
+      ];
+    };
+
     qgroget = {
       server = {
         domain = "qgroget.com";
