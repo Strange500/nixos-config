@@ -10,6 +10,11 @@
   } ''
     unzip -q ${wheel} 'letta_code/_payload/*'
     mv letta_code/_payload "$out"
+    # Letta 0.34.12 omits the installation ID required by ChatGPT OAuth.
+    # Also keep legacy Codex token responses out of error messages.
+    substituteInPlace "$out/app/letta.js" --replace-fail 'const credential = await oauth.login(interaction);' 'if (providerId2 === "openai") await settingsManager.initialize(); const credential = await oauth.login(interaction, providerId2 === "openai" ? { getDeviceId: () => settingsManager.getOrCreateDeviceId() } : undefined);'
+    substituteInPlace "$out/app/letta.js" --replace-fail 'OpenAI Codex token ''${operation} response missing fields: ''${JSON.stringify(json)}' 'OpenAI Codex token ''${operation} response missing fields'
+    substituteInPlace "$out/app/letta.js" --replace-fail 'OpenAI Codex token ''${operation} failed (''${response.status}): ''${text || response.statusText}' 'OpenAI Codex token ''${operation} failed (''${response.status})'
     patchelf --set-interpreter ${pkgs.stdenv.cc.bintools.dynamicLinker} \
       --set-rpath ${pkgs.stdenv.cc.cc.lib}/lib "$out/bin/node"
   '';
