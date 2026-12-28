@@ -13,6 +13,18 @@
 let
   pin = import ./container-images.nix { inherit pkgs lib; };
 in {
+  postiz = pin.mkPinnedImage {
+    imageName = "ghcr.io/gitroomhq/postiz-app";
+    imageDigest = "sha256:60ea50479116d319b1feda4a74398492c251a5cae0cc1b9a1889ca64aa017397";
+    sha256 = "sha256-dP7RVfKeQx0y0ktIXuAdRZ2TCdL4T/7tzR+CAWp66Eg=";
+    finalImageTag = "v2.31.0";
+  };
+  postiz-temporal = pin.mkPinnedImage {
+    imageName = "docker.io/temporalio/auto-setup";
+    imageDigest = "sha256:607d68caa111338d754771efb876c92dfcdae06d056e4530bb31cd0f37406e6a";
+    sha256 = "sha256-SKn2IXSlk2F1GYANJCwZ3F+g8+cr8z2fpdLSnJKYzAo=";
+    finalImageTag = "1.28.1";
+  };
   # --- arr stack (linuxserver / ghcr) ---
   sonarr = pin.mkPinnedImage {
     imageName = "ghcr.io/linuxserver/sonarr";
