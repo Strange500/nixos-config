@@ -50,7 +50,7 @@
     git -C "$mem" cat-file -e HEAD:MEMORY.md || fail "Missing MemFS v2 index"
     echo "MemFS $(git -C "$mem" rev-parse --short HEAD)"
     letta model get --agent "$id" 2>/dev/null | jq -er '
-      .effective | select(.model | startswith("openai/")) |
+      select(.model | startswith("openai/")) |
       "OpenAI model configured, medium effort: \(.model_settings.reasoning_effort == "medium")"
     ' 2>/dev/null || fail "Check agent model or CLI"
     jq -e '
