@@ -21,7 +21,11 @@
   letta = pkgs.writeShellScriptBin "letta" ''
     set -eu
     umask 077
-    export OPENROUTER_API_KEY="''${OPENAI_API_KEY:?Missing Honcho OpenRouter key}"
+    # The server already normalized the key for CLI calls from agent tools.
+    # Local administration and subscription providers need no OpenRouter key.
+    if [ -z "''${OPENROUTER_API_KEY:-}" ] && [ -n "''${OPENAI_API_KEY:-}" ]; then
+      export OPENROUTER_API_KEY="$OPENAI_API_KEY"
+    fi
     unset OPENAI_API_KEY
     exec ${payload}/bin/node ${payload}/app/letta.js --backend local "$@"
   '';
@@ -31,6 +35,10 @@
     if [ ! -s "$HOME/agent-id" ]; then
       id=$(letta agents list --name Personnel | jq -er '.items | if length > 1 then error("Ambiguous agent") else .[0].id // "" end')
       if [ -z "$id" ]; then
+        if [ -z "''${OPENROUTER_API_KEY:-}" ] && [ -z "''${OPENAI_API_KEY:-}" ]; then
+          echo "Creating Personnel with the initial model requires OpenRouter" >&2
+          exit 1
+        fi
         id=$(letta agents create --name Personnel --pinned --model openrouter/z-ai/glm-4.7-flash | jq -er .id)
       fi
       echo "$id" > "$HOME/agent-id.tmp"
