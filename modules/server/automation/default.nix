@@ -33,7 +33,12 @@ in {
       n8n.overrideAttrs (old:
         patchLockfile old
         // {
-          pnpmDeps = old.pnpmDeps.overrideAttrs patchLockfile;
+          pnpmDeps = old.pnpmDeps.overrideAttrs (deps:
+            patchLockfile deps
+            // {
+              # Hash of the store produced by pnpm 11.29 with the patched lockfile.
+              outputHash = "sha256-NCg9L4Z668p6p+GsAgvRiPNoimBlMd/LVjDjXkLDjK8=";
+            });
         });
     enable = true;
     environment = {
