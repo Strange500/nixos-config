@@ -323,6 +323,10 @@
         inherit pkgs inputs;
         server = inputs.self.nixosConfigurations.Server;
       };
+      lettaTest = import ./tests/letta {
+        inherit pkgs;
+        serverConfig = inputs.self.nixosConfigurations.Server.config;
+      };
       comfyuiTest = import ./tests/comfyui {
         inherit pkgs;
         serverConfig = inputs.self.nixosConfigurations.Server.config;

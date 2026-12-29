@@ -4,6 +4,7 @@
   pkgs,
   ...
 }: let
+  native = true; # Set false to restore the loopback OpenAI integration.
   cfg = config.services.open-webui;
   domain = "chat.${config.qgroget.server.domain}";
   keys = "/persist/letta-keys";
@@ -33,6 +34,8 @@ in {
       fi
       printf 'OPENAI_API_KEY=%s\nWEBUI_SECRET_KEY=%s\n' "$(cat token)" "$(cat secret)" > webui.env.tmp
       mv webui.env.tmp webui.env
+      printf 'WEBUI_SECRET_KEY=%s\n' "$(cat secret)" > native.env.tmp
+      mv native.env.tmp native.env
     '';
   };
 
@@ -61,13 +64,16 @@ in {
         });
       });
     }).overridePythonAttrs (old: {
+      # Run after database migrations and before plugin discovery. Keep Pipe
+      # changes out of the application derivation and respect upstream safe mode.
+      patches = (old.patches or []) ++ [./letta-bridge/lifespan.patch];
       # Open WebUI loads these integrations only in the ENABLE_OTEL branch.
       dependencies = builtins.filter (dep: !(lib.hasPrefix "opentelemetry-instrumentation-" (dep.pname or ""))) old.dependencies;
     });
     enable = true;
     host = "127.0.0.1";
     port = 8790;
-    environmentFile = "${keys}/webui.env";
+    environmentFile = if native then "${keys}/native.env" else "${keys}/webui.env";
     environment = {
       WEBUI_URL = "https://${domain}";
       WEBUI_AUTH_TRUSTED_EMAIL_HEADER = "Remote-Email";
@@ -77,9 +83,19 @@ in {
       ENABLE_OLLAMA_API = "False";
       ENABLE_OTEL = "False";
       OPENAI_API_BASE_URL = "http://127.0.0.1:4500/v1";
-      DEFAULT_MODELS = "Personnel";
+      PERSONNEL_REGISTER = "${./letta-bridge/register.py}";
+      PERSONNEL_PIPE = "${./letta-bridge/pipe.py}";
+      PERSONNEL_NATIVE = if native then "1" else "0";
+      ENABLE_OPENAI_API = if native then "False" else "True";
+      DEFAULT_MODELS = if native then "personnel.default" else "Personnel";
       DO_NOT_TRACK = "True";
       ANONYMIZED_TELEMETRY = "False";
+    } // lib.optionalAttrs native {
+      ENABLE_TITLE_GENERATION = "False";
+      ENABLE_TAGS_GENERATION = "False";
+      ENABLE_FOLLOW_UP_GENERATION = "False";
+      ENABLE_SEARCH_QUERY_GENERATION = "False";
+      ENABLE_RETRIEVAL_QUERY_GENERATION = "False";
     };
   };
 
@@ -94,6 +110,12 @@ in {
     after = ["letta-keys.service" "firewall.service" "letta.service"];
     partOf = ["firewall.service"];
     serviceConfig = {
+      LoadCredential = lib.optionals native [
+        "agent-id:/persist/letta/agent-id"
+        "letta-token:${keys}/token"
+      ];
+      Restart = "on-failure";
+      RestartSec = "10s";
       DynamicUser = lib.mkForce false;
       User = "open-webui";
       Group = "open-webui";

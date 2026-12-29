@@ -13,6 +13,14 @@ on:
   workflow_dispatch:
 
 jobs:
+  letta:
+    name: Personnel WebSocket contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install aiohttp
+      - run: PYTHONPATH=modules/server/misc/letta-bridge python3 -B tests/letta/test_pipe.py -v
+
   battleye:
     name: Gaming BattlEye opt-in contract
     runs-on: ubuntu-latest
