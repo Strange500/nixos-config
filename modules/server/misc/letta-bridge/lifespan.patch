@@ -1,0 +1,12 @@
+--- a/backend/open_webui/main.py
++++ b/backend/open_webui/main.py
+@@ -466,5 +466,8 @@
+     if SAFE_MODE:
+         await Functions.deactivate_all_functions()
++    elif os.environ.get("PERSONNEL_REGISTER"):
++        import runpy
++        await runpy.run_path(os.environ["PERSONNEL_REGISTER"])["register"]()
+-
++
+     # This should be blocking (sync) so functions are not deactivated on first /get_models calls
+     # when the first user lands on the / route.

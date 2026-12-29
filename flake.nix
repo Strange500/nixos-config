@@ -5,6 +5,11 @@
     autolith.url = "github:lambda-symbolics/autolith";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
+    open-webui-letta-code = {
+      url = "github:Strange500/open-webui-letta-code";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -322,6 +327,10 @@
       autolithTest = import ./tests/autolith {
         inherit pkgs inputs;
         server = inputs.self.nixosConfigurations.Server;
+      };
+      lettaTest = import ./tests/letta {
+        inherit inputs system;
+        serverConfig = inputs.self.nixosConfigurations.Server.config;
       };
       comfyuiTest = import ./tests/comfyui {
         inherit pkgs;
