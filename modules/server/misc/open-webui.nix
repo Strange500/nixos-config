@@ -5,6 +5,7 @@
   ...
 }: let
   native = true; # Set false to restore the loopback OpenAI integration.
+  bridge = import ./letta-bridge/source.nix {inherit pkgs;};
   cfg = config.services.open-webui;
   domain = "chat.${config.qgroget.server.domain}";
   keys = "/persist/letta-keys";
@@ -83,8 +84,8 @@ in {
       ENABLE_OLLAMA_API = "False";
       ENABLE_OTEL = "False";
       OPENAI_API_BASE_URL = "http://127.0.0.1:4500/v1";
-      PERSONNEL_REGISTER = "${./letta-bridge/register.py}";
-      PERSONNEL_PIPE = "${./letta-bridge/pipe.py}";
+      PERSONNEL_REGISTER = "${bridge}/register.py";
+      PERSONNEL_PIPE = "${bridge}/pipe.py";
       PERSONNEL_NATIVE = if native then "1" else "0";
       ENABLE_OPENAI_API = if native then "False" else "True";
       DEFAULT_MODELS = if native then "personnel.default" else "Personnel";
