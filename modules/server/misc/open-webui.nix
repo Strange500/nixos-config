@@ -1,11 +1,13 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }: let
   native = true; # Set false to restore the loopback OpenAI integration.
-  bridge = import ./letta-bridge/source.nix {inherit pkgs;};
+  package = inputs.open-webui-letta-code.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  bridge = "${package}/share/open-webui-letta-code";
   cfg = config.services.open-webui;
   domain = "chat.${config.qgroget.server.domain}";
   keys = "/persist/letta-keys";

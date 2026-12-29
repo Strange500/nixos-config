@@ -1,6 +1,6 @@
 # Personnel on Server
 
-The [Pipe and protocol tests](https://github.com/Strange500/open-webui-letta-code) are maintained separately. Server pins the exact Git tree in `modules/server/misc/letta-bridge/source.nix`. The WebUI package has one small startup hook in `lifespan.patch`. Updating the Pipe changes the service environment and avoids rebuilding WebUI. The hook runs after database migrations and before plugin discovery and respects safe mode. It manages only the Function ID `personnel`. No manual import is needed.
+The [Pipe and protocol tests](https://github.com/Strange500/open-webui-letta-code) are maintained separately. Server consumes the default package from the open-webui-letta-code flake. Its input follows the host nixpkgs and is pinned in flake.lock. The WebUI package has one small startup hook in `lifespan.patch`. Updating the Pipe changes the service environment and avoids rebuilding WebUI. The hook runs after database migrations and before plugin discovery and respects safe mode. It manages only the Function ID `personnel`. No manual import is needed.
 
 ## Activation and acceptance
 
@@ -23,6 +23,6 @@ An existing chat's first native turn quotes the selected text ancestry once. Edi
 
 ## Update or roll back
 
-Check the Pipe README against the pinned Letta and WebUI versions. Update rev and hash together, review the startup hook against backend/open_webui/main.py and build `nix build .#checks.x86_64-linux.lettaTest` plus the Server toplevel. No flake input update is necessary.
+Check the Pipe README against the pinned Letta and WebUI versions. Run `nix flake update open-webui-letta-code`, review the startup hook against backend/open_webui/main.py and build `nix build .#checks.x86_64-linux.lettaTest` plus the Server toplevel. Check that only this input changed.
 
 For rollback set `native = false` in `modules/server/misc/open-webui.nix` and deploy that reviewed change. The startup hook disables the managed Pipe, restores the loopback API configuration and keeps the ledger. Select the legacy Personnel model in existing chats. Do not run both transports or resubmit an interrupted task automatically. Simply reverting to an old system generation can leave the Function active in WebUI's database. Disable it in Admin Functions in that case. The legacy compatibility endpoint uses unrestricted permissions and volatile chat routing.

@@ -1637,6 +1637,26 @@
         "type": "github"
       }
     },
+    "open-webui-letta-code": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798539942,
+        "narHash": "sha256-W47NCw/ouKG/N9tVlMpunPz7JhLc9YglKDfu1xfO810=",
+        "owner": "Strange500",
+        "repo": "open-webui-letta-code",
+        "rev": "8e0ae246486493a1666ab107db5e61be208eda42",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Strange500",
+        "repo": "open-webui-letta-code",
+        "type": "github"
+      }
+    },
     "portfolio": {
       "inputs": {
         "ascii-cube-rs": "ascii-cube-rs",
@@ -1742,6 +1762,7 @@
         "nixpkgs": "nixpkgs_3",
         "nur": "nur",
         "nvf": "nvf",
+        "open-webui-letta-code": "open-webui-letta-code",
         "portfolio": "portfolio",
         "portfolio-test": "portfolio-test",
         "quadlet-nix": "quadlet-nix",
