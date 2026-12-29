@@ -15,6 +15,14 @@ Open a new saved text chat on chat.qgroget.com. Choose Personnel and ask for two
 
 Check web search separately with a dated source and a verifiable URL. Letta lists web_search and fetch_webpage as server base tools. Their local execution is not established by the Agent test. No search service, API key or provider fallback is installed. Model availability and subscription quota must be checked live. The agent controls delegation and the two-worker preference.
 
+## Delegation and permissions
+
+Use chat controls → Valves → Functions → Personnel. Saved choices apply to subsequent turns across this user's chats. Standard automatically permits restricted research, web_search, the exact command `letta model list`, reading simple Markdown/text notes directly under /data/workspace and the Memory tool. Prudent asks for confirmation except for Memory. Autonome adds pwd, date -u and edits that retain the matched text and add content after it. Use a trusted notes directory without symlinks. Unsupported requests and remote worker launches are denied. Arbitrary shell commands still require confirmation.
+
+Letta starts workers unrestricted. The Pipe requests strict mode for the parent and changes eligible automatic Agent calls to the dedicated personnel-research type. This limits tools to web_search, fetch_webpage and Letta's SendAgentMessage. Broader workers require explicit confirmation and may use shell or write files without asking again. The two-slot limit applies per active chat, including launches awaiting snapshots. The first rollout restarts Letta to load the read-only definition. Reserve the name personnel-research in global and project agent directories. The mount hides any existing file at that path. The workspace is within the existing Letta backup.
+
+For a smoke test with Standard, request two parallel general-purpose agents with model `gpt-6-luna-low` to calculate 17 × 23 and 31 × 47. Expect both statuses and a final sum of 1848 without a confirmation. Disable automatic delegation in Valves and repeat to check manual approval. To disable it server-wide remove PERSONNEL_RESEARCH and restart WebUI. For a full rollback revert the input and both module changes together.
+
 ## Diagnosing an interrupted turn
 
 `personnel-check` is offline. It cannot verify current OAuth validity, model access or quota. Compare a short prompt in a new Personnel chat with the same prompt in `sudo podman exec -it letta personnel --new`. If both fail, investigate the shared Letta backend and provider first. If only WebUI fails, retain the fixed Pipe category and stop reason. These are diagnostic hints. Never share raw errors or retry a task with side effects just to diagnose it.

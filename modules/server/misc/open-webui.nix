@@ -94,6 +94,7 @@ in {
       DO_NOT_TRACK = "True";
       ANONYMIZED_TELEMETRY = "False";
     } // lib.optionalAttrs native {
+      PERSONNEL_RESEARCH = "1";
       ENABLE_TITLE_GENERATION = "False";
       ENABLE_TAGS_GENERATION = "False";
       ENABLE_FOLLOW_UP_GENERATION = "False";
