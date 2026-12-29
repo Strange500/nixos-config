@@ -116,8 +116,8 @@ in {
             authelia_url = "https://auth.${config.qgroget.server.domain}";
             default_redirection_url = "https://${config.qgroget.server.domain}/";
             same_site = "lax";
-            inactivity = "5m";
-            expiration = "1h";
+            inactivity = "4d";
+            expiration = "7d";
             remember_me = "1M";
           }
         ];
