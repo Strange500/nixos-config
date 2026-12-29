@@ -11,6 +11,10 @@
 in
   assert cfg.environment.PERSONNEL_PIPE == "${source}/pipe.py";
   assert cfg.environment.PERSONNEL_REGISTER == "${source}/register.py";
+  assert !native || cfg.environment.PERSONNEL_RESEARCH == "1";
+  assert builtins.any (
+    mount: builtins.match ".+:/data/[.]letta/agents/personnel-research[.]md:ro" mount != null
+  ) serverConfig.virtualisation.quadlet.containers.letta.containerConfig.volumes;
   assert cfg.host == "127.0.0.1" && !cfg.openFirewall;
   assert cfg.environment.DEFAULT_MODELS == (if native then "personnel.default" else "Personnel");
   assert cfg.environment.ENABLE_OPENAI_API == (if native then "False" else "True");
