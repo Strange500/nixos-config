@@ -15,6 +15,10 @@ Open a new saved text chat on chat.qgroget.com. Choose Personnel and ask for two
 
 Check web search separately with a dated source and a verifiable URL. Letta lists web_search and fetch_webpage as server base tools. Their local execution is not established by the Agent test. No search service, API key or provider fallback is installed. Model availability and subscription quota must be checked live. The agent controls delegation and the two-worker preference.
 
+## Diagnosing an interrupted turn
+
+`personnel-check` is offline. It cannot verify current OAuth validity, model access or quota. Compare a short prompt in a new Personnel chat with the same prompt in `sudo podman exec -it letta personnel --new`. If both fail, investigate the shared Letta backend and provider first. If only WebUI fails, retain the fixed Pipe category and stop reason. These are diagnostic hints. Never share raw errors or retry a task with side effects just to diagnose it.
+
 ## State and recovery
 
 The native Pipe uses WebUI server runs and final message persistence. Browser closure is supported while the services remain alive. An approval needs a connected client and defaults to denial. Stop targets the parent runtime. Background children may finish independently. A process restart can interrupt an active turn. Reload before deliberately regenerating. The ledger in WebUI's data/personnel directory prevents blind retry, survives impermanence and is covered by the WebUI Restic job. Restore both services' state from the same backup with writers stopped.
