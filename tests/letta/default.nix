@@ -13,6 +13,8 @@ in
   assert cfg.environment.PERSONNEL_PIPE == "${source}/pipe.py";
   assert cfg.environment.PERSONNEL_REGISTER == "${source}/register.py";
   assert !native || cfg.environment.PERSONNEL_RESEARCH == "1";
+  assert (cfg.environment.PERSONNEL_GITHUB_REPOS or "") ==
+    (if native then "Strange500/nixos-config Strange500/open-webui-letta-code" else "");
   assert builtins.any (
     mount: builtins.match ".+:/data/[.]letta/agents/personnel-research[.]md:ro" mount != null
   ) serverConfig.virtualisation.quadlet.containers.letta.containerConfig.volumes;

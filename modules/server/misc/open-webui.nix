@@ -72,6 +72,7 @@ in {
       ANONYMIZED_TELEMETRY = "False";
     } // lib.optionalAttrs native {
       PERSONNEL_RESEARCH = "1";
+      PERSONNEL_GITHUB_REPOS = "Strange500/nixos-config Strange500/open-webui-letta-code";
       # Direct OpenAI OAuth works for inference but the legacy usage API returns 401.
       PERSONNEL_QUOTA_MODE = "dashboard";
       PERSONNEL_SEARXNG_PORT = toString config.services.searx.settings.server.port;
