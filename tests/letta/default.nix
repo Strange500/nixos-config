@@ -13,6 +13,12 @@ in
   assert cfg.environment.PERSONNEL_PIPE == "${source}/pipe.py";
   assert cfg.environment.PERSONNEL_REGISTER == "${source}/register.py";
   assert !native || cfg.environment.PERSONNEL_RESEARCH == "1";
+  assert !native || cfg.environment.PERSONNEL_DEV_REVISION == bridge.rev;
+  assert !native || cfg.environment.PERSONNEL_DEV_SOCKET == "/run/personnel-dev.sock";
+  assert !native || serverConfig.systemd.sockets.personnel-dev.socketConfig.MaxConnections == 2;
+  assert !native || serverConfig.systemd.services."personnel-dev@".serviceConfig.PrivateNetwork;
+  assert !(builtins.any (mount: builtins.match ".*personnel-dev.*" mount != null)
+    serverConfig.virtualisation.quadlet.containers.letta.containerConfig.volumes);
   assert (cfg.environment.PERSONNEL_GITHUB_REPOS or "") ==
     (if native then "Strange500/nixos-config Strange500/open-webui-letta-code" else "");
   assert builtins.any (
