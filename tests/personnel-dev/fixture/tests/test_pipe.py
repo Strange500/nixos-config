@@ -20,6 +20,7 @@ assert not any(Path(p).exists() for p in (
 ))
 status = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines())
 assert int(status["CapEff"], 16) == 0 and int(status["NoNewPrivs"]) == 1
+assert Path("/proc/kmsg").stat().st_rdev == Path("/dev/null").stat().st_rdev != 0
 assert Path("/proc/1/ns/pid").readlink() == Path("/proc/self/ns/pid").readlink()
 for line in Path("/proc/self/mountinfo").read_text().splitlines():
     point, flags = line.split()[4:6]

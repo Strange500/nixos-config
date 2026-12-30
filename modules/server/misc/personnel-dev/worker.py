@@ -76,7 +76,8 @@ def test(config, tree):
         config["bwrap"], "--unshare-user", "--disable-userns", "--unshare-pid",
         "--unshare-ipc", "--unshare-uts", "--hostname", "offline",
         "--cap-drop", "ALL", "--new-session", "--die-with-parent", "--clearenv",
-        "--dev", "/dev", "--proc", "/proc", "--remount-ro", "/proc",
+        "--dev", "/dev", "--proc", "/proc",
+        "--ro-bind", "/dev/null", "/proc/kmsg", "--remount-ro", "/proc",
         "--size", "67108864", "--tmpfs", "/tmp",
         "--setenv", "HOME", "/tmp", "--setenv", "PYTHONPATH", "/src",
     ]

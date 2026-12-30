@@ -50,7 +50,9 @@ in {
       ProtectSystem = "strict";
       ProtectControlGroups = true;
       ProtectKernelModules = true;
-      ProtectKernelLogs = true;
+      # ProtectKernelLogs would overmount /proc/kmsg before bwrap can
+      # mount a private procfs. Mask it inside the sandbox instead.
+      SystemCallFilter = ["~syslog"];
       InaccessiblePaths = ["-/persist" "-/var/lib/open-webui" "-/run/podman" "-/nix/var/nix/daemon-socket"];
       RestrictAddressFamilies = ["AF_UNIX" "AF_INET" "AF_INET6"];
       SystemCallArchitectures = "native";
