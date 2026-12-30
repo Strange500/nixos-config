@@ -23,7 +23,7 @@ The offline wheel test checks that upstream 0.34.12 ignores direct OAuth for thi
 
 The **Recherche Web et !web** UserValve defaults to on. Existing saved values take precedence. Check it in the chat controls. Quota reporting remains opt-in.
 
-* Ask Personnel to use PublicSearch. The parent can propose a query. Check the editable field before accepting. The field may reuse words from the current user request. Otherwise enter public terms yourself. Only explicit cancellation blocks the remaining external Web calls for this response. Blank input is reported separately.
+* Ask Personnel to use PublicSearch. The parent can propose a query. Check the editable field before accepting. The field may reuse plain words from the current user request. Links and sensitive markers suppress suggestions. Otherwise enter public terms yourself. Only explicit cancellation blocks the remaining external Web calls for this response. Blank input is reported separately.
 * For a forced search start a saved message with `!web NixOS release notes`. Only the first line after the marker goes to search after confirmation. Additional instructions on later lines go to Letta. An explicit search error stops before Letta starts. Neither path grants Web tools to children.
 
 The native NixOS searx service listens on 127.0.0.1:8877 with no public route. The Pipe posts JSON-format search requests to this loopback service. DuckDuckGo, Brave, Bing and Yahoo may receive the approved query. The service suppresses stdout and stderr to keep queries out of the journal. searx-init generates a temporary signing secret at runtime. No external API key or Redis is needed.
@@ -32,7 +32,7 @@ Check `systemctl is-active searx-init searx` and `curl -fsS http://127.0.0.1:887
 
 ### Reading sources
 
-Ask Personnel to search for NixOS release notes, then use PublicFetch on an official result and cite the version actually visible on the page. A follow-up search still needs consent. The Web valve controls both tools, including after !web. PublicFetch accepts exact links from the current search results or standalone URLs in the current request. Prudent always asks. Standard reads results automatically and asks for direct links. Autonome reads both automatically.
+Ask Personnel to search for NixOS release notes, then use PublicFetch on an official result and cite the version actually visible on the page. A follow-up search still needs consent. The Web valve controls both tools, including after !web. PublicFetch accepts exact links from the current search results or standalone URLs in the current request. Prudent always asks. Standard reads results automatically and asks for direct links. Use a simple public link without parameters, authentication routes or fragments for manual approval. Autonome reads both automatically.
 
 WebUI connects directly to public HTTP(S) addresses on default ports without cookies or proxies. Cross-host redirects and HTTPS downgrades are rejected. Static HTML or plain text only, 2 MB maximum. The packaged lxml library cleans page content and the parent receives at most 12,000 characters with the final URL and truncation flag. Treat page content as untrusted. No extra service or child tools.
 
@@ -48,7 +48,15 @@ Then use `history` on that target, `pr` on the associated number and `ci` on its
 
 ## Delegation and permissions
 
-Use chat controls → Valves → Functions → Personnel. Saved choices apply to subsequent turns across this user's chats. Standard automatically permits restricted research, web_search, the exact command `letta model list`, reading simple Markdown/text notes directly under /data/workspace and the Memory tool. Prudent asks for confirmation except for Memory. Autonome adds pwd, date -u and edits that retain the matched text and add content after it. Use a trusted notes directory without symlinks. Unsupported requests and remote worker launches are denied. Arbitrary shell commands still require confirmation.
+Use chat controls → Valves → Functions → Personnel. Saved choices apply to subsequent turns across this user's chats. Standard automatically permits restricted research, web_search, the exact command `letta model list`, reading simple Markdown/text notes directly under /data/workspace and the Memory tool. Prudent asks for confirmation except for Memory. Autonome adds pwd, date -u and edits that retain the matched text and add content after it. Use a trusted notes directory without symlinks. Unsupported requests and remote worker launches are denied. Only simple commands with a complete preview can be confirmed.
+
+### Reviewing a single action
+
+In a saved chat the native tool dialog shows the operation and bounded fields as plain text. Review the exact command and directory (including any fallback), file target and scope, or worker type, model and rights. A broad worker runs unrestricted and can delegate again. A launch approval covers that worker's later tool use. The browser may log event data. Keep credentials and confidential material out of names, queries and public links.
+
+For a manual write, replacement or worker mission put the literal text on separate lines in the current message. The dialog refers to those line numbers and lengths without copying the contents. Use simple absolute paths under /data/workspace. Split multi-file patches and avoid compound shell commands. Unclear targets, unknown rights, a disconnected UI or a missing positive reply within 60 seconds fail closed. See the [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/63aaa104a4ed479e2a516ad8b424ced012fe5271/README.md#one-time-approvals-in-saved-chats).
+
+After a reviewed rollout, open a saved Prudent chat on a phone. Ask for exactly `pwd` with Bash. Check the directory and decline. Repeat and approve once. A third request should prompt again. Restore your previous preset.
 
 Letta starts workers unrestricted. The Pipe requests strict mode for the parent and changes eligible automatic Agent calls to the dedicated personnel-research type. This limits tools to web_search, fetch_webpage and Letta's SendAgentMessage. Broader workers require explicit confirmation and may use shell or write files without asking again. The default **Agents simultanés par chat** value of 0 leaves concurrency to Personnel and Letta. Set a positive ceiling to limit resource and quota pressure per chat, including launches awaiting snapshots. Set 2 for the previous behavior. The first rollout restarts Letta to load the read-only definition. Reserve the name personnel-research in global and project agent directories. The mount hides any existing file at that path. The workspace is within the existing Letta backup.
 
