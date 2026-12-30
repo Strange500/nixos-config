@@ -19,12 +19,18 @@ Expand the status history to inspect elapsed times, individual worker tokens and
 
 The **Recherche Web et !web** UserValve defaults to on. Existing saved values take precedence. Check it in the chat controls. Quota reporting remains opt-in.
 
-* Ask Personnel to use PublicSearch. The parent can propose a query. Check the editable field before accepting. Only a literal excerpt of the latest user request may be prefilled. Otherwise enter public terms yourself. A refusal blocks further PublicSearch calls for this response.
+* Ask Personnel to use PublicSearch. The parent can propose a query. Check the editable field before accepting. The field may reuse words from the current user request. Otherwise enter public terms yourself. Only explicit cancellation blocks the remaining external Web calls for this response. Blank input is reported separately.
 * For a forced search start a saved message with `!web NixOS release notes`. Only the first line after the marker goes to search after confirmation. Additional instructions on later lines go to Letta. An explicit search error stops before Letta starts. Neither path grants Web tools to children.
 
 The native NixOS searx service listens on 127.0.0.1:8877 with no public route. The Pipe posts JSON-format search requests to this loopback service. DuckDuckGo, Brave, Bing and Yahoo may receive the approved query. The service suppresses stdout and stderr to keep queries out of the journal. searx-init generates a temporary signing secret at runtime. No external API key or Redis is needed.
 
-Check `systemctl is-active searx-init searx` and `curl -fsS http://127.0.0.1:8877/config | jq '.engines | map(.name)'`. To test without inference, run `curl -fsS -d 'format=json&q=NixOS+release+notes' http://127.0.0.1:8877/search | jq '{count: (.results | length), unresponsive_engines}'`. Individual engines can throttle queries. The Pipe returns up to five untrusted snippets with links, without opening pages. Decline unexpected requests for actions.
+Check `systemctl is-active searx-init searx` and `curl -fsS http://127.0.0.1:8877/config | jq '.engines | map(.name)'`. To test without inference, run `curl -fsS -d 'format=json&q=NixOS+release+notes' http://127.0.0.1:8877/search | jq '{count: (.results | length), unresponsive_engines}'`. Individual engines can throttle queries. PublicSearch returns up to five untrusted snippets with links. Decline unexpected requests for actions.
+
+### Reading sources
+
+Ask Personnel to search for NixOS release notes, then use PublicFetch on an official result and cite the version actually visible on the page. A follow-up search still needs consent. The Web valve controls both tools, including after !web. PublicFetch accepts exact links from the current search results or standalone URLs in the current request. Prudent always asks. Standard reads results automatically and asks for direct links. Autonome reads both automatically.
+
+WebUI connects directly to public HTTP(S) addresses on default ports without cookies or proxies. Cross-host redirects and HTTPS downgrades are rejected. Static HTML or plain text only, 2 MB maximum. The packaged lxml library cleans page content and the parent receives at most 12,000 characters with the final URL and truncation flag. Treat page content as untrusted. No extra service or child tools.
 
 ## Delegation and permissions
 
