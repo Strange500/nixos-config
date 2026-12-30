@@ -15,12 +15,6 @@
     substituteInPlace "$out/app/letta.js" --replace-fail 'const credential = await oauth.login(interaction);' 'if (providerId2 === "openai") await settingsManager.initialize(); const credential = await oauth.login(interaction, providerId2 === "openai" ? { getDeviceId: () => settingsManager.getOrCreateDeviceId() } : undefined);'
     substituteInPlace "$out/app/letta.js" --replace-fail 'OpenAI Codex token ''${operation} response missing fields: ''${JSON.stringify(json)}' 'OpenAI Codex token ''${operation} response missing fields'
     substituteInPlace "$out/app/letta.js" --replace-fail 'OpenAI Codex token ''${operation} failed (''${response.status}): ''${text || response.statusText}' 'OpenAI Codex token ''${operation} failed (''${response.status})'
-    # In 0.34.12 the local usage reader only recognizes legacy Codex aliases.
-    # Use the same OAuth implementation as inference for the openai profile.
-    substituteInPlace "$out/app/letta.js" \
-      --replace-fail 'return [LOCAL_CHATGPT_PROVIDER_NAME, OPENAI_CODEX_OAUTH_PROVIDER_ID];' 'return ["openai", LOCAL_CHATGPT_PROVIDER_NAME, OPENAI_CODEX_OAUTH_PROVIDER_ID];' \
-      --replace-fail 'record3.provider_type === "chatgpt_oauth" || record3.provider_type === OPENAI_CODEX_OAUTH_PROVIDER_ID' '(record3.name === "openai" && record3.provider_type === "openai") || record3.provider_type === "chatgpt_oauth" || record3.provider_type === OPENAI_CODEX_OAUTH_PROVIDER_ID' \
-      --replace-fail 'providerId: OPENAI_CODEX_OAUTH_PROVIDER_ID,' 'providerId: record3.provider_type === "openai" ? "openai" : OPENAI_CODEX_OAUTH_PROVIDER_ID,'
     patchelf --set-interpreter ${pkgs.stdenv.cc.bintools.dynamicLinker} \
       --set-rpath ${pkgs.stdenv.cc.cc.lib}/lib "$out/bin/node"
     # Exercise the actual bundled usage reader with a disposable store and mock fetch.
