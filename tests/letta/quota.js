@@ -20,12 +20,20 @@ const fixtureOptions = {
   }
 };
 fsFixture.writeFileSync(fixturePath, JSON.stringify({version: 1, providers: {openai: fixtureRecord}}));
+const fixtureDirect = await readChatGPTUsage(fixtureOptions);
+if (fixtureDirect.error?.code !== "not_connected" || fixtureCalls !== 0)
+  throw new Error("Review direct OAuth usage support before changing dashboard mode");
+fixtureRecord.name = fixtureRecord.provider_type = "openai-codex";
+const writeLegacyFixture = () => fsFixture.writeFileSync(fixturePath, JSON.stringify({
+  version: 1, providers: {"openai-codex": fixtureRecord}
+}));
+writeLegacyFixture();
 const fixtureQuota = await readChatGPTUsage(fixtureOptions);
 if (!fixtureQuota.success || fixtureQuota.usage.primary?.usedPercent !== 28 ||
     fixtureQuota.usage.secondary?.usedPercent !== 41 || fixtureCalls !== 1)
   throw new Error("Quota fixture failed: " + (fixtureQuota.error?.code || "windows"));
 fixtureRecord.auth = {type: "api", key: "not-needed"};
-fsFixture.writeFileSync(fixturePath, JSON.stringify({version: 1, providers: {openai: fixtureRecord}}));
+writeLegacyFixture();
 const fixtureDenied = await readChatGPTUsage(fixtureOptions);
 if (fixtureDenied.error?.code !== "not_connected" || fixtureCalls !== 1)
   throw new Error("Non-OAuth record used for quota");

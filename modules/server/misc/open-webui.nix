@@ -72,6 +72,8 @@ in {
       ANONYMIZED_TELEMETRY = "False";
     } // lib.optionalAttrs native {
       PERSONNEL_RESEARCH = "1";
+      # Direct OpenAI OAuth works for inference but the legacy usage API returns 401.
+      PERSONNEL_QUOTA_MODE = "dashboard";
       PERSONNEL_SEARXNG_PORT = toString config.services.searx.settings.server.port;
       ENABLE_TITLE_GENERATION = "False";
       ENABLE_TAGS_GENERATION = "False";
