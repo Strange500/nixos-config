@@ -38,8 +38,8 @@ in {
   };
   bazarr = pin.mkPinnedImage {
     imageName = "ghcr.io/linuxserver/bazarr";
-    imageDigest = "sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa";
-    sha256 = "sha256-5tv9luz2LWtE9/RBlJRuMp84fD2zqlbY1ixilK9LxTE=";
+    imageDigest = "sha256:492fc7168d647b0e01d4b1ebe4189f5d860aa67f58672cb91ea92bfd450831d9";
+    sha256 = "sha256-Hj+YtvwW5zdQQbAIEvt/QAfu4SizHd3F/dWZkNdruNM=";
   };
   prowlarr = pin.mkPinnedImage {
     imageName = "ghcr.io/linuxserver/prowlarr";
