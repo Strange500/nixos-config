@@ -13,7 +13,9 @@ sudo podman exec letta personnel-check
 
 Open a new saved text chat on chat.qgroget.com. Choose Personnel and ask for two parallel Luna Low agents, one each for Podman and NixOS, and a final comparison after both reports. Close the tab after launch, then reopen the same chat. Expect parent output, status updates and a final answer. Test a second chat with a different profile and a different context marker. Confirm the first chat continues after a service restart **between** turns. Do not copy raw WebSocket frames, provider responses or private logs into issues.
 
-Expand the status history to inspect elapsed times, individual worker tokens and the parent's last context estimate. The streaming message usage counters cover the parent, including synthesis. Keep worker counts separate. Enable **Afficher le quota ChatGPT** to see available usage windows and UTC resets reported by Letta. A missing quota does not block the response. Token counts do not measure subscription quota.
+Expand the status history to inspect elapsed times, individual worker tokens and the parent's last context estimate. The streaming message usage counters cover the parent, including synthesis. Keep worker counts separate. Enable **Afficher le quota ChatGPT** to see available usage windows and UTC resets reported by Letta. A missing quota does not block the response. Token counts do not measure subscription quota. The last context estimate can equal total tokens by construction in Letta. In that case the Pipe displays it once. Expand status history to see available input, cache, output and reasoning counters.
+
+The 0.34.12 local usage service looks for legacy ChatGPT aliases. The image patch also recognizes the local openai OAuth profile and uses its native OAuth handler. The build checks both windows with mock HTTP and rejects non-OAuth records. Recheck this compatibility fix on every wheel update. After activation enable quota display and send one short message. Look for usage windows and resets, or a fixed diagnostic category. A profile lookup failure alone does not justify reconnecting OAuth. Never share raw provider files or WebSocket frames.
 
 ## Public search
 
