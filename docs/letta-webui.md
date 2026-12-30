@@ -52,7 +52,15 @@ For a smoke test with Standard, request three parallel general-purpose agents wi
 
 The native Pipe uses WebUI server runs and final message persistence. Browser closure is supported while the services remain alive. An approval needs a connected client and defaults to denial. Stop targets the parent runtime. Background children may finish independently. A process restart can interrupt an active turn. Reload before deliberately regenerating. The ledger in WebUI's data/personnel directory prevents blind retry, survives impermanence and is covered by the WebUI Restic job. Restore both services' state from the same backup with writers stopped.
 
-An existing chat's first native turn quotes the selected text ancestry once. Edits and regenerations branch safely. Returning from a model override to Personnel also branches to inherit the current agent settings. Missing conversations, large histories and attachments may require a new chat. Deletion in WebUI does not purge Letta.
+Within a mapped chat, edits and regenerations can branch with the selected text ancestry. Returning from a model override to Personnel also branches to inherit the current agent settings. Missing conversations, large histories and attachments may require a new chat. Deletion in WebUI does not purge Letta.
+
+### Folder instructions
+
+Set the system prompt on a folder you own and start a **new saved text chat** there. The Pipe checks ownership of both chat and folder on every request. It sends the direct folder's literal prompt (up to 8,192 UTF-8 bytes) as labelled user context on the first input of each Letta conversation, including new branches. No inherited instructions, attachments or sibling chats are imported. The block grants no permissions. The same agent and Letta-managed MemFS remain shared across all folders.
+
+**Start a new chat after moving a chat or changing instructions.** WebUI keeps message rows on a move, including any answers quoting the old prompt. Check the destination's sharing settings before moving. The Pipe stores a fingerprint in the existing ledger and refuses a different scope before connecting. A running turn uses the snapshot taken at its start. Previously mapped chats can continue outside folders. Forks, copies and untracked histories require a fresh chat. Rolling back to a version without this check can resume old conversations with their prior context.
+
+After a reviewed rollout, use synthetic labels only. Set “Prefix replies with RED” and “Prefix replies with BLUE” in two folders. Start two chats in RED, one in BLUE and one outside. Check the folder status on the first turn only, then send another message. Move one RED chat to BLUE. Its history should remain visible and Personnel should request a new chat. Model responses alone cannot prove transport isolation. The connector's deterministic wheel test reads back both stored inputs across a restart.
 
 ## Update or roll back
 
