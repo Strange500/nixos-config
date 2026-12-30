@@ -19,10 +19,15 @@
 in {
   imports = [./analytics.nix];
 
-  sops.secrets = lib.genAttrs (map (key: "postiz/${key}") ["jwt" "database" "temporal" "providers" "analytics"]) (name: {
-    sopsFile = ../../../secrets/postiz.yaml;
-    key = lib.removePrefix "postiz/" name;
-  });
+  sops.secrets = let
+    fields = file: names:
+      lib.genAttrs (map (key: "postiz/${key}") names) (name: {
+        sopsFile = file;
+        key = lib.removePrefix "postiz/" name;
+      });
+  in
+    fields ../../../secrets/postiz.yaml ["jwt" "database" "temporal" "providers" "analytics"]
+    // fields ../../../secrets/postiz-youtube.yaml ["youtube_client_id" "youtube_client_secret"];
   sops.templates = {
     "postiz-db.env".content = ''
       POSTGRES_PASSWORD=${placeholder."postiz/temporal"}
@@ -37,6 +42,8 @@ in {
         JWT_SECRET=${placeholder."postiz/jwt"}
         DATABASE_URL=postgresql://postiz:${placeholder."postiz/database"}@127.0.0.1:5432/postiz
         ${placeholder."postiz/providers"}
+        YOUTUBE_CLIENT_ID=${placeholder."postiz/youtube_client_id"}
+        YOUTUBE_CLIENT_SECRET=${placeholder."postiz/youtube_client_secret"}
       '';
     };
   };
