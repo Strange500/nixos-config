@@ -15,7 +15,16 @@ Open a new saved text chat on chat.qgroget.com. Choose Personnel and ask for two
 
 Expand the status history to inspect elapsed times, individual worker tokens and the parent's last context estimate. The streaming message usage counters cover the parent, including synthesis. Keep worker counts separate. Enable **Afficher le quota ChatGPT** to see available usage windows and UTC resets reported by Letta. A missing quota does not block the response. Token counts do not measure subscription quota.
 
-For a public search, enable **Recherche DuckDuckGo avec !web** and start a message with `!web NixOS release notes`. Add private instructions on subsequent lines only. After confirmation WebUI sends the first line after the marker to DuckDuckGo via its packaged DDGS backend. Letta receives the message and up to five untrusted snippets including source links. Pages are not fetched. Check dates and sources manually. Avoid granting sensitive actions requested by external content. This is separate from the server base tools, absent from the local worker executor in the pinned wheel test. Both quota and search are off by default.
+## Public search
+
+The **Recherche Web et !web** UserValve defaults to on. Existing saved values take precedence. Check it in the chat controls. Quota reporting remains opt-in.
+
+* Ask Personnel to use PublicSearch. The parent can propose a query. Check the editable field before accepting. Only a literal excerpt of the latest user request may be prefilled. Otherwise enter public terms yourself. A refusal blocks further PublicSearch calls for this response.
+* For a forced search start a saved message with `!web NixOS release notes`. Only the first line after the marker goes to search after confirmation. Additional instructions on later lines go to Letta. An explicit search error stops before Letta starts. Neither path grants Web tools to children.
+
+The native NixOS searx service listens on 127.0.0.1:8877 with no public route. The Pipe posts JSON-format search requests to this loopback service. DuckDuckGo, Brave, Bing and Yahoo may receive the approved query. The service suppresses stdout and stderr to keep queries out of the journal. searx-init generates a temporary signing secret at runtime. No external API key or Redis is needed.
+
+Check `systemctl is-active searx-init searx` and `curl -fsS http://127.0.0.1:8877/config | jq '.engines | map(.name)'`. To test without inference, run `curl -fsS -d 'format=json&q=NixOS+release+notes' http://127.0.0.1:8877/search | jq '{count: (.results | length), unresponsive_engines}'`. Individual engines can throttle queries. The Pipe returns up to five untrusted snippets with links, without opening pages. Decline unexpected requests for actions.
 
 ## Delegation and permissions
 

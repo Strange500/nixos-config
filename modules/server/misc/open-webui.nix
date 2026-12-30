@@ -72,6 +72,7 @@ in {
       ANONYMIZED_TELEMETRY = "False";
     } // lib.optionalAttrs native {
       PERSONNEL_RESEARCH = "1";
+      PERSONNEL_SEARXNG_PORT = toString config.services.searx.settings.server.port;
       ENABLE_TITLE_GENERATION = "False";
       ENABLE_TAGS_GENERATION = "False";
       ENABLE_FOLLOW_UP_GENERATION = "False";
