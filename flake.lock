@@ -1644,11 +1644,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798669226,
-        "narHash": "sha256-IYA922fK05arLKA/TUbS3JA24eEAxbFyT4BrN5rtGX4=",
+        "lastModified": 1798669719,
+        "narHash": "sha256-Nbste/c7iFABGlaBOW2deFmGlXJR+IVXv7nvbGMArT8=",
         "owner": "Strange500",
         "repo": "open-webui-letta-code",
-        "rev": "63aaa104a4ed479e2a516ad8b424ced012fe5271",
+        "rev": "5ce490357c4e3343350c0fd2ae54d67da34a1d31",
         "type": "github"
       },
       "original": {
