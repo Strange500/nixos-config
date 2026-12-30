@@ -35,7 +35,17 @@ Si le backend signale `cannot have more than 3 search attribute of type Text`, v
 
 ## Fournisseurs
 
-Éditer avec `sops secrets/postiz.yaml` sur une machine de confiance. Remplacer la valeur de providers par un bloc YAML `providers: |-` suivi de lignes indentées `NOM=valeur`, sans export, guillemets ni ligne vide dans une valeur. Indiquer seulement les paires complètes. Ne pas écraser les variables internes. Redéployer la configuration chiffrée. Les variables sont lues au démarrage. Répéter « Connect a channel » pour chaque identité, avec sélection du bon compte, de la chaîne ou de la Page. Changer de session fournisseur si nécessaire. Les identifiants sont par application, les consentements par compte. Les quotas d'application sont souvent partagés.
+Pour YouTube, utiliser le client **Application Web** du projet Google Cloud `qgroget-postiz`. Télécharger son JSON depuis [Google Auth Platform](https://console.cloud.google.com/auth/clients?project=qgroget-postiz) hors du dépôt. Pour importer ou remplacer les deux identifiants, lancer depuis la racine du dépôt en adaptant le chemin.
+
+```sh
+nix shell nixpkgs#sops nixpkgs#python3 --command python3 scripts/postiz-youtube-client.py /chemin/prive/client.json
+```
+
+Le script vérifie le projet et l’URI de redirection, puis chiffre uniquement les deux champs dans `secrets/postiz-youtube.yaml` avec la clé publique du dépôt. Versionner ce fichier chiffré. Le JSON téléchargé doit rester hors de Git et du magasin Nix. Le collecteur de statistiques indépendant utilise son propre client Desktop.
+
+Pour les autres fournisseurs, éditer `sops secrets/postiz.yaml` sur une machine de confiance. Remplacer la valeur de providers par un bloc YAML `providers: |-` suivi de lignes indentées `NOM=valeur`, sans export, guillemets ni ligne vide dans une valeur. Indiquer seulement les paires complètes. Ne pas écraser les variables internes ou celles de YouTube.
+
+Après déploiement, répéter « Connect a channel » pour chaque identité, avec sélection du bon compte, de la chaîne ou de la Page. Changer de session fournisseur si nécessaire. Les identifiants sont par application, les consentements par compte. Les quotas d'application sont souvent partagés.
 
 | Fournisseur | Variables SOPS dans providers | URI de redirection exacte |
 |---|---|---|
