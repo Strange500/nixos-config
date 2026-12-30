@@ -13,6 +13,11 @@
   keys = "/persist/letta-keys";
   guard = "-p tcp -d 127.0.0.1 --dport 8790 -m owner ! --uid-owner traefik -j REJECT --reject-with tcp-reset";
 in {
+  imports = lib.optional native (import ./personnel-dev {
+    source = inputs.open-webui-letta-code;
+    revision = inputs.open-webui-letta-code.rev;
+  });
+
   # Keep both secrets out of the store. Only the API token enters the container.
   systemd.services.letta-keys = {
     unitConfig.RequiresMountsFor = ["/persist"];

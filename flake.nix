@@ -332,6 +332,7 @@
         inherit inputs system;
         serverConfig = inputs.self.nixosConfigurations.Server.config;
       };
+      personnelDevTest = import ./tests/personnel-dev {inherit pkgs;};
       comfyuiTest = import ./tests/comfyui {
         inherit pkgs;
         serverConfig = inputs.self.nixosConfigurations.Server.config;
