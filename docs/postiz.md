@@ -2,7 +2,7 @@
 
 ## Exploitation
 
-Le module `modules/server/postiz/default.nix` suit le modèle de Honcho. Le pod Quadlet `postiz-stack` publie seulement `127.0.0.1:4007`. Les archives OCI de `modules/server/images.nix` épinglent Postiz v2.31.0, Temporal auto-setup 1.28.1 et réutilisent PostgreSQL 15 Alpine et Redis 8.2 du dépôt. Le [Compose de la version](https://github.com/gitroomhq/postiz-app/blob/v2.31.0/docker-compose.yaml) illustre PG 17 et Redis 7.2 pour Postiz. Les versions locales sont donc à valider en démarrage réel. Temporal utilise la visibilité SQL et le namespace default. Aucun Elasticsearch, Spotlight, outil d'administration ou UI Temporal exposé. L'application attend les contrôles de santé. Postiz démarre son orchestrateur et lance son propre `prisma-db-push` via pnpm. Le conteneur peut encore télécharger Prisma 6.5.0 au démarrage. Aucun reset ni option d'acceptation de perte de données ajouté.
+Le module `modules/server/postiz/default.nix` suit le modèle de Honcho. Le pod Quadlet `postiz-stack` publie seulement `127.0.0.1:4007`. Les archives OCI de `modules/server/images.nix` épinglent Postiz v2.31.0, Temporal auto-setup 1.28.1 et réutilisent PostgreSQL 15 Alpine et Redis 8.2 du dépôt. Le [Compose de la version](https://github.com/gitroomhq/postiz-app/blob/v2.31.0/docker-compose.yaml) illustre PG 17 et Redis 7.2 pour Postiz. Les versions épinglées ont démarré ensemble en test local avec des données jetables. Temporal utilise la visibilité SQL et le namespace default. Aucun Elasticsearch, Spotlight, outil d'administration ou UI Temporal exposé. L'application attend les contrôles de santé. Postiz démarre son orchestrateur et lance son propre `prisma-db-push` via pnpm. Le conteneur peut encore télécharger Prisma 6.5.0 au démarrage. Aucun reset ni option d'acceptation de perte de données ajouté.
 
 Le répertoire persistant `/etc/containersConfig/postiz` contient db, redis, uploads et config. Le rôle postiz possède sa base, le rôle temporal initialise le cluster et les bases temporal et temporal_visibility. Le coordinateur Restic arrête la pile pour une copie physique cohérente, puis la relance. Prévoir cette interruption pour les publications. Borg copie le dépôt Restic. Restaurer hors ligne avec les mêmes images, la même version majeure PG et les mêmes secrets, sur une cible vierge. Tester la restauration hors production. Pour mettre à jour, revoir les migrations et le tag, utiliser le mécanisme existant `scripts/update-container-images.py`, contrôler les autres changements de pins et tester sur copie.
 
@@ -24,6 +24,14 @@ sudo journalctl -u postiz -u postiz-temporal --since today
 ```
 
 Ouvrir https://postiz.qgroget.com en tant qu'admin Authelia, créer la première organisation avec le compte local, se déconnecter et vérifier le refus d'une deuxième inscription. [canRegister](https://github.com/gitroomhq/postiz-app/blob/v2.31.0/apps/backend/src/services/auth/auth.service.ts) autorise cette première création avec DISABLE_REGISTRATION=true. Le fournisseur générique fait exception et reste désactivé. Tester un média non sensible sans cookie, puis une publication privée et une tâche différée avant toute publication réelle.
+
+### Si postiz-db redémarre en boucle
+
+Si le journal indique `mkdir: can't create directory '/var/lib/postgresql/data/pgdata': Permission denied`, vérifier les droits après activation. Le répertoire hôte `/etc/containersConfig/postiz` reste privé (`0700`). Son sous-répertoire `db`, monté dans le conteneur, doit être traversable (`0711`) pour que le processus `postgres` accède à `pgdata` (`0700`). La règle tmpfiles corrige aussi un montage existant. Ne pas supprimer `pgdata` ni modifier récursivement ses droits.
+
+Après activation, si PostgreSQL est reparti mais que les services dépendants sont restés inactifs, `sudo systemctl start postiz.service` redemande le démarrage de toute la chaîne. Vérifier les quatre unités puis, une fois Prisma et le backend prêts, `curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4007/auth` doit renvoyer 200. Une redirection vers Authelia sur le domaine public ne suffit pas à confirmer le démarrage.
+
+Si le backend signale `cannot have more than 3 search attribute of type Text`, vérifier le namespace avec `sudo podman exec postiz-temporal temporal operator search-attribute list --namespace default`. Postiz a besoin de `organizationId` et `postId`. La configuration empêche Temporal de créer les exemples `CustomStringField` et `CustomTextField`, mais ne supprime pas ceux d’un namespace déjà initialisé. Dans ce cas, vérifier leur utilisation avant toute intervention.
 
 ## Fournisseurs
 
@@ -142,4 +150,4 @@ Vérifications locales sur machine Cloud sans activation de Server.
 - Chiffrement SOPS vérifié. Test de réécriture du fichier sur clé age jetable et consentement simulé. Le fichier réel n'a pas été déchiffré.
 - Six tests sur PostgreSQL 17, initialisation du rôle Postiz, migrations répétées, refus d'écriture du lecteur, requêtes JSON et rendu HTML testés. Analyse statique Python avec Ruff. Syntaxe Nix, Alejandra, Deadnix et Statix sur le nouveau module.
 - `nix flake check --no-build` réussi. Le contrôle avec builds a été interrompu par la limite mémoire de l'environnement. Le blocage initial lié à n8n a été traité sur main dans la PR #134.
-- Restent à valider sur une machine de test le build intégral, le chargement des archives par Podman, le démarrage des conteneurs, le parcours TLS/SSO, le premier administrateur, la restauration et les appels réels des fournisseurs. Ne pas activer en production avant ces validations.
+- Le 2026-12-30, démarrage puis redémarrage local sous Podman avec les quatre archives épinglées et des données jetables. Même identifiant de cluster PostgreSQL et 91 tables après redémarrage. Réponses HTTP 200 sur `/auth` et `/api/auth/can-register`. Restent à valider le build intégral, le parcours TLS/SSO, le premier administrateur, la restauration et les appels réels des fournisseurs.

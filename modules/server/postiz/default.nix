@@ -68,7 +68,9 @@ in {
   ];
   systemd.tmpfiles.rules = [
     "d ${root} 0700 root root -"
-    "d ${root}/db 0700 root root -"
+    # The entrypoint drops to postgres before opening pgdata (0700).
+    # Allow traversal of the bind mount, keeping its host parent root-only.
+    "d ${root}/db 0711 root root -"
     "d ${root}/redis 0755 root root -"
     "d ${root}/uploads 0755 root root -"
     "d ${root}/config 0755 root root -"
@@ -146,6 +148,9 @@ in {
             BIND_ON_IP = "127.0.0.1";
             TEMPORAL_ADDRESS = "127.0.0.1:7233";
             DEFAULT_NAMESPACE = "default";
+            # SQL visibility has three Text slots. Postiz needs two for
+            # organizationId and postId, and the sample attributes take two.
+            SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES = "true";
             ENABLE_ES = "false";
           };
           healthCmd = "temporal operator namespace describe --namespace default --address 127.0.0.1:7233";
