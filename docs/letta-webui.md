@@ -106,6 +106,14 @@ The native Pipe uses WebUI server runs and final message persistence. Browser cl
 
 Within a mapped chat, edits and regenerations can branch with the selected text ancestry. Returning from a model override to Personnel also branches to inherit the current agent settings. Missing conversations, large histories and attachments may require a new chat. Deletion in WebUI does not purge Letta.
 
+### Screenshot analysis
+
+With the native Pipe and the existing OpenAI OAuth profile, use a saved owner chat and select Personnel alone. Attach a PNG or JPEG with a question. Crop sensitive information **before upload**. WebUI stores the original immediately. The Pipe checks owner and message linkage and asks before sending the cleaned image to the selected model. Letta retains a copy in its conversation and backups may include both copies.
+
+The [connector](https://github.com/Strange500/open-webui-letta-code/blob/a8d6c94382710f5b575c614c6b17babbfc139332/README.md#screenshot-analysis) accepts one local static upload up to 4 MiB, 4,096 pixels per side and 8,388,608 pixels total. It applies orientation and flattens transparency on white. Output fits 2,000 × 2,000 and 4 MiB. No URL fetch by the Pipe, no external tools, no children, no OCR or fallback model. The next turn quotes the text in a fresh conversation, so it can discuss the answer but cannot inspect the image again. Use separate chats for text files and images. A new root reply requires fresh consent. Keep earlier uploads intact for access checks.
+
+One manual check after reviewed activation: draw a blue circle **left** of an orange triangle and put a short random code **below the triangle**. Save a cropped PNG without personal data, with a neutral filename. Ask “Décris les formes, leurs couleurs et leur position relative. Lis le code et indique sous quelle forme il se trouve.” Confirm once. Verify the spatial relationships and the exact code. The offline wheel checks the request, while this single live prompt tests actual perception.
+
 ### Text attachments
 
 Use a saved Personnel chat and the normal WebUI upload button. Attach a synthetic `demo.nix` containing `{ services.demo.enable = true; }` and ask which setting is enabled. Confirm only if the dialog lists item 1 as a complete .nix file of the expected size. Check the read status and ask for the value in a second message without a file. Expect no second file prompt. Declining a new attachment should stop before Letta.

@@ -1,7 +1,7 @@
 # One socket instance per task. The web service has no container or Nix rights.
 {source, revision}: {pkgs, ...}: let
   socket = "/run/personnel-dev.sock";
-  python = pkgs.python3.withPackages (ps: [ps.aiohttp ps.pydantic ps.lxml ps.yarl]);
+  python = pkgs.python3.withPackages (ps: [ps.aiohttp ps.pydantic ps.lxml ps.yarl ps.pillow]);
   closure = pkgs.closureInfo {rootPaths = [python];};
   settings = pkgs.writeText "personnel-dev.json" (builtins.toJSON {
     inherit revision;
