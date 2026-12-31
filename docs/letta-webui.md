@@ -106,6 +106,14 @@ The native Pipe uses WebUI server runs and final message persistence. Browser cl
 
 Within a mapped chat, edits and regenerations can branch with the selected text ancestry. Returning from a model override to Personnel also branches to inherit the current agent settings. Missing conversations, large histories and attachments may require a new chat. Deletion in WebUI does not purge Letta.
 
+### Text attachments
+
+Use a saved Personnel chat and the normal WebUI upload button. Attach a synthetic `demo.nix` containing `{ services.demo.enable = true; }` and ask which setting is enabled. Confirm only if the dialog lists item 1 as a complete .nix file of the expected size. Check the read status and ask for the value in a second message without a file. Expect no second file prompt. Declining a new attachment should stop before Letta.
+
+Redact locally before upload. WebUI stores files before confirmation. The Pipe checks owner, message link and original local bytes. It refuses obvious sensitive markers but cannot identify every secret. Up to three nonempty UTF-8 files, 32 KiB combined per turn. Use a smaller redacted excerpt for large files. No truncation. See [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/e46c44ecbb4e04a5ab1307d0bbfb36c88b7da9da/README.md#text-attachments-in-saved-chats).
+
+After confirmation Letta retains the text and the model can see it again in context. The Pipe disables tool approvals and external tools for this branch. Restart between completed turns is supported. A new root reply with the same selection requires confirmation again. Start a new chat after changing or deleting an earlier file, for branches requiring replay or to use tools. Deleting WebUI uploads does not erase Letta records or backups. No additional storage mount, service or credential.
+
 ### Folder instructions
 
 Set the system prompt on a folder you own and start a **new saved text chat** there. The Pipe checks ownership of both chat and folder on every request. It sends the direct folder's literal prompt (up to 8,192 UTF-8 bytes) as labelled user context on the first input of each Letta conversation, including new branches. No inherited instructions, attachments or sibling chats are imported. The block grants no permissions. The same agent and Letta-managed MemFS remain shared across all folders.
