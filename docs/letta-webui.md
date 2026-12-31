@@ -52,9 +52,13 @@ Then use `history` on that target, `pr` on the associated number and `ci` on its
 
 The reviewed connector input must include TestPatch. This is opt-in per message. In a new saved Personnel chat send this synthetic exercise.
 
-> !dev Use TestPatch once on pipe.py. Replace the unique literal `title: Personnel` with `title: Personnel Demo`. Show the task ID, revision, test result and diff. Do not use any other tool.
+```text
+!dev Use TestPatch once on pipe.py. Replace line 2 below with line 3, excluding line breaks. Report the task ID, revision, test result and diff.
+title: Personnel
+title: Personnel Demo
+```
 
-Check the full revision and the literal edit in the confirmation. Decline anything unexpected. Only submit public code. The request and diff enter the model conversation. The first implementation accepts one unique literal replacement per turn in `pipe.py`, `register.py` or `tests/test_pipe.py`. Use a separate chat for a concurrent task. With the optional GitHubRead tool, confirm an exact commit when inspecting sources. Never approve a shell in Letta for this workflow.
+Check the file, full revision and references to lines 2 and 3 of your message. The dialog omits the literal text. Supply each public snippet on separate lines, up to 1,200 characters each. The connector refuses unquoted edits, tabs, URLs and sensitive markers. Decline anything unexpected. Only submit public code. The request and diff enter the model conversation. The first implementation accepts one unique literal replacement per turn in `pipe.py`, `register.py` or `tests/test_pipe.py`. Use a separate chat for a concurrent task. With the optional GitHubRead tool, confirm an exact commit when inspecting sources. Never approve a shell in Letta for this workflow.
 
 Expand WebUI status history for the receipt. Compare the revision to the `open-webui-letta-code` node of the deployed lock. The exact Git diff is retained in the private WebUI state, independently of the short-lived worker. Use the filename from the status, with a 40-hex revision and a 32-hex task ID. As operator, inspect it without executing it.
 
@@ -84,9 +88,9 @@ Use chat controls → Valves → Functions → Personnel. Saved choices apply to
 
 In a saved chat the native tool dialog shows the operation and bounded fields as plain text. Review the exact command and directory (including any fallback), file target and scope, or worker type, model and rights. A broad worker runs unrestricted and can delegate again. A launch approval covers that worker's later tool use. The browser may log event data. Keep credentials and confidential material out of names, queries and public links.
 
-For a manual write, replacement or worker mission put the literal text on separate lines in the current message. The dialog refers to those line numbers and lengths without copying the contents. Use simple absolute paths under /data/workspace. Split multi-file patches and avoid compound shell commands. Unclear targets, unknown rights, a disconnected UI or a missing positive reply within 60 seconds fail closed. See the [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/13faa43315ce78cf9098cbd351cc9bc8d0c30e6e/README.md#one-time-approvals-in-saved-chats).
+For a manual write, replacement or worker mission put the literal text on separate lines in the current message. The dialog refers to those line numbers and lengths without copying the contents. Use simple absolute paths under /data/workspace. Split multi-file patches and avoid compound shell commands. Unclear targets, unknown rights, a disconnected UI or a missing positive reply within 60 seconds fail closed. See the [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/46d0a342f4eafdc1efe5589c6c38932834d65a58/README.md#one-time-approvals-in-saved-chats).
 
-After a reviewed rollout, open a saved Prudent chat on a phone. Ask for exactly `pwd` with `exec_command` (the OpenAI fixture uses the Codex toolset). Check the directory and decline. Repeat and approve once. A third request should prompt again. Restore your previous preset.
+After a reviewed rollout, open a saved Prudent chat on a phone. Ask for exactly `pwd` with `exec_command` (the OpenAI fixture uses the Codex toolset). Check the directory, login shell, terminal and output wait, then decline. A process may continue after the wait. Repeat and approve once. A third request should prompt again. Restore your previous preset.
 
 Letta starts workers unrestricted. The Pipe requests strict mode for the parent and changes eligible automatic Agent calls to the dedicated personnel-research type. This limits tools to web_search, fetch_webpage and Letta's SendAgentMessage. Broader workers require explicit confirmation and may use shell or write files without asking again. The default **Agents simultanés par chat** value of 0 leaves concurrency to Personnel and Letta. Set a positive ceiling to limit resource and quota pressure per chat, including launches awaiting snapshots. Set 2 for the previous behavior. The first rollout restarts Letta to load the read-only definition. Reserve the name personnel-research in global and project agent directories. The mount hides any existing file at that path. The workspace is within the existing Letta backup.
 
