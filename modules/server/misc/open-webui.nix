@@ -51,7 +51,8 @@ in {
     package = pkgs.open-webui.overridePythonAttrs (old: {
       # Run after database migrations and before plugin discovery. Keep Pipe
       # changes out of the application derivation and respect upstream safe mode.
-      patches = (old.patches or []) ++ [./letta-bridge/lifespan.patch];
+      patches = (old.patches or []) ++ [./letta-bridge/lifespan.patch]
+        ++ lib.optional native ./letta-bridge/pdf.patch;
       # Open WebUI loads these integrations only in the ENABLE_OTEL branch.
       dependencies = builtins.filter (dep: !(lib.hasPrefix "opentelemetry-instrumentation-" (dep.pname or ""))) old.dependencies;
     });
@@ -77,6 +78,7 @@ in {
       ANONYMIZED_TELEMETRY = "False";
     } // lib.optionalAttrs native {
       PERSONNEL_RESEARCH = "1";
+      PERSONNEL_PDF_WORKER = "${bridge}/read-pdf";
       PERSONNEL_GITHUB_REPOS = "Strange500/nixos-config Strange500/open-webui-letta-code";
       # Direct OpenAI OAuth works for inference but the legacy usage API returns 401.
       PERSONNEL_QUOTA_MODE = "dashboard";

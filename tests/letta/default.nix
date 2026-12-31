@@ -12,6 +12,7 @@
 in
   assert cfg.environment.PERSONNEL_PIPE == "${source}/pipe.py";
   assert cfg.environment.PERSONNEL_REGISTER == "${source}/register.py";
+  assert !native || cfg.environment.PERSONNEL_PDF_WORKER == "${source}/read-pdf";
   assert !native || cfg.environment.PERSONNEL_RESEARCH == "1";
   assert !native || cfg.environment.PERSONNEL_DEV_REVISION == bridge.rev;
   assert !native || cfg.environment.PERSONNEL_DEV_SOCKET == "/run/personnel-dev.sock";

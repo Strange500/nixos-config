@@ -1,0 +1,35 @@
+--- a/backend/open_webui/routers/files.py
++++ b/backend/open_webui/routers/files.py
+@@ -420,6 +420,17 @@
+                 detail=ERROR_MESSAGES.FILE_TOO_LARGE(size=f'{max_bytes // (1024 * 1024)} MB'),
+             )
+
++        # Upload precedes model selection. Use the existing raw upload path
++        # for ordinary PDFs on the dedicated Personnel instance. Never start
++        # PDFLoader or indexing before the Pipe verifies the saved message.
++        if (os.getenv('PERSONNEL_PDF_WORKER') and not knowledge_id
++                and 'channel_id' not in file_metadata
++                and (file_extension == 'pdf' or file.content_type == 'application/pdf')):
++            if file_size > 4 * 1024 * 1024:
++                raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
++                                    'PDF trop volumineux (4 Mio maximum). Exportez les pages utiles.')
++            process = False
++
+         # Prefer readable storage names for admins, but fall back if the filesystem rejects it.
+         id = str(uuid.uuid4())
+         name = filename
+--- a/backend/open_webui/utils/middleware.py
++++ b/backend/open_webui/utils/middleware.py
+@@ -1977,6 +1977,12 @@
+         for item in (body.get('metadata', {}).get('files', None) or [])
+         if item.get('type') != 'filesystem' and item.get('id') not in media_file_ids
+     ]
++    # Keep metadata intact for Pipe access checks, including old uploads.
++    # Do not retrieve PDF chunks from the shared WebUI index.
++    if os.getenv('PERSONNEL_PDF_WORKER') and body.get('model', '').startswith('personnel.'):
++        files = [f for f in files if f.get('content_type') != 'application/pdf'
++                 and not str(f.get('name', '')).lower().endswith('.pdf')]
++
+     if files:
+         # Check if all files are in full context mode
+         all_full_context = all(item.get('context') == 'full' for item in files)

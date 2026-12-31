@@ -1,6 +1,6 @@
 # Personnel on Server
 
-The [Pipe and protocol tests](https://github.com/Strange500/open-webui-letta-code) are maintained separately. Server consumes the default package from the open-webui-letta-code flake. Its input follows the host nixpkgs and is pinned in flake.lock. The WebUI package has one small startup hook in `lifespan.patch`. Updating the Pipe changes the service environment and avoids rebuilding WebUI. The hook runs after database migrations and before plugin discovery and respects safe mode. It manages only the Function ID `personnel`. No manual import is needed.
+The [Pipe and protocol tests](https://github.com/Strange500/open-webui-letta-code) are maintained separately. Server consumes the default package from the open-webui-letta-code flake. Its input follows the host nixpkgs and is pinned in flake.lock. The WebUI package has a startup hook in `lifespan.patch`. Updating the Pipe changes the service environment and avoids rebuilding WebUI. The hook runs after database migrations and before plugin discovery and respects safe mode. It manages only the Function ID `personnel`. No manual import is needed.
 
 ## Activation and acceptance
 
@@ -121,6 +121,14 @@ Use a saved Personnel chat and the normal WebUI upload button. Attach a syntheti
 Redact locally before upload. WebUI stores files before confirmation. The Pipe checks owner, message link and original local bytes. It refuses obvious sensitive markers but cannot identify every secret. Up to three nonempty UTF-8 files, 32 KiB combined per turn. Use a smaller redacted excerpt for large files. No truncation. See [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/e46c44ecbb4e04a5ab1307d0bbfb36c88b7da9da/README.md#text-attachments-in-saved-chats).
 
 After confirmation Letta retains the text and the model can see it again in context. The Pipe disables tool approvals and external tools for this branch. Restart between completed turns is supported. A new root reply with the same selection requires confirmation again. Start a new chat after changing or deleting an earlier file, for branches requiring replay or to use tools. Deleting WebUI uploads does not erase Letta records or backups. No additional storage mount, service or credential.
+
+### PDF page citations
+
+Use one new local text-layer PDF in a saved Personnel chat. Redact before upload. For acceptance use a cover, “Montant 42” on sheet 2, a blank sheet and “Montant 86” on sheet 4. Send `!pdf 2-4 Compare les montants et cite chaque page.` Check pages 2 and 4 and empty page 3 in the receipt. Confirm once and compare both citations to the original. Follow up without a file. Expect no second file prompt. A scan alone should stop before Letta.
+
+Page one includes the cover. Without the selector only the first three physical pages are inspected. For other pages attach a fresh copy. At most six pages per request, 200 sheets per document, 4 MiB raw and 32 KiB of extracted JSON. Check for truncation. No OCR. Letta retains approved text and can reuse it in context. The same access, consent and history rules as text apply. Always check citations in the original.
+
+On this dedicated native instance the [WebUI upload route](https://github.com/open-webui/open-webui/blob/v0.14.1/backend/open_webui/routers/files.py) runs before the model is known. The backend patch uses the raw upload path for ordinary PDFs across the instance. It preserves WebUI originals and skips automatic indexing. Knowledge and channel uploads are separate workflows outside these protections. Personnel also omits PDFs from middleware retrieval. Keep both changes with PERSONNEL_PDF_WORKER and the [connector reader](https://github.com/Strange500/open-webui-letta-code/pull/18). It runs locally with the locked pypdf, no service credentials, a seccomp allowlist, 256 MiB address space, 4 CPU seconds and a 7-second parent timeout. Use trusted files. Avoid sensitive names in upload events. Recheck both patches on WebUI upgrades. To roll back, revert the patch and variable with the input after checking concurrent revisions. Previously uploaded PDFs will not be automatically reindexed.
 
 ### Folder instructions
 
