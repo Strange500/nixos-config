@@ -52,9 +52,13 @@ Then use `history` on that target, `pr` on the associated number and `ci` on its
 
 The reviewed connector input must include TestPatch. This is opt-in per message. In a new saved Personnel chat send this synthetic exercise.
 
-> !dev Use TestPatch once on pipe.py. Replace the unique literal `title: Personnel` with `title: Personnel Demo`. Show the task ID, revision, test result and diff. Do not use any other tool.
+```text
+!dev Use TestPatch once on pipe.py. Replace line 2 below with line 3, excluding line breaks. Report the task ID, revision, test result and diff.
+title: Personnel
+title: Personnel Demo
+```
 
-Check the full revision and the literal edit in the confirmation. Decline anything unexpected. Only submit public code. The request and diff enter the model conversation. The first implementation accepts one unique literal replacement per turn in `pipe.py`, `register.py` or `tests/test_pipe.py`. Use a separate chat for a concurrent task. With the optional GitHubRead tool, confirm an exact commit when inspecting sources. Never approve a shell in Letta for this workflow.
+Check the file, full revision and references to lines 2 and 3 of your message. The dialog omits the literal text. Supply each public snippet on separate lines, up to 1,200 characters each. The connector refuses unquoted edits, tabs, URLs and sensitive markers. Decline anything unexpected. Only submit public code. The request and diff enter the model conversation. The first implementation accepts one unique literal replacement per turn in `pipe.py`, `register.py` or `tests/test_pipe.py`. Use a separate chat for a concurrent task. With the optional GitHubRead tool, confirm an exact commit when inspecting sources. Never approve a shell in Letta for this workflow.
 
 Expand WebUI status history for the receipt. Compare the revision to the `open-webui-letta-code` node of the deployed lock. The exact Git diff is retained in the private WebUI state, independently of the short-lived worker. Use the filename from the status, with a 40-hex revision and a 32-hex task ID. As operator, inspect it without executing it.
 
@@ -84,9 +88,9 @@ Use chat controls → Valves → Functions → Personnel. Saved choices apply to
 
 In a saved chat the native tool dialog shows the operation and bounded fields as plain text. Review the exact command and directory (including any fallback), file target and scope, or worker type, model and rights. A broad worker runs unrestricted and can delegate again. A launch approval covers that worker's later tool use. The browser may log event data. Keep credentials and confidential material out of names, queries and public links.
 
-For a manual write, replacement or worker mission put the literal text on separate lines in the current message. The dialog refers to those line numbers and lengths without copying the contents. Use simple absolute paths under /data/workspace. Split multi-file patches and avoid compound shell commands. Unclear targets, unknown rights, a disconnected UI or a missing positive reply within 60 seconds fail closed. See the [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/13faa43315ce78cf9098cbd351cc9bc8d0c30e6e/README.md#one-time-approvals-in-saved-chats).
+For a manual write, replacement or worker mission put the literal text on separate lines in the current message. The dialog refers to those line numbers and lengths without copying the contents. Use simple absolute paths under /data/workspace. Split multi-file patches and avoid compound shell commands. Unclear targets, unknown rights, a disconnected UI or a missing positive reply within 60 seconds fail closed. See the [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/0e3d82ca99211ca26e4cf04ec070128aa0991179/README.md#one-time-approvals-in-saved-chats).
 
-After a reviewed rollout, open a saved Prudent chat on a phone. Ask for exactly `pwd` with `exec_command` (the OpenAI fixture uses the Codex toolset). Check the directory and decline. Repeat and approve once. A third request should prompt again. Restore your previous preset.
+After a reviewed rollout, open a saved Prudent chat on a phone. Ask for exactly `pwd` with `exec_command` (the OpenAI fixture uses the Codex toolset). Check the directory, login shell, terminal and output wait, then decline. A process may continue after the wait. Repeat and approve once. A third request should prompt again. Restore your previous preset.
 
 Letta starts workers unrestricted. The Pipe requests strict mode for the parent and changes eligible automatic Agent calls to the dedicated personnel-research type. This limits tools to web_search, fetch_webpage and Letta's SendAgentMessage. Broader workers require explicit confirmation and may use shell or write files without asking again. The default **Agents simultanés par chat** value of 0 leaves concurrency to Personnel and Letta. Set a positive ceiling to limit resource and quota pressure per chat, including launches awaiting snapshots. Set 2 for the previous behavior. The first rollout restarts Letta to load the read-only definition. Reserve the name personnel-research in global and project agent directories. The mount hides any existing file at that path. The workspace is within the existing Letta backup.
 
@@ -101,6 +105,22 @@ For a smoke test with Standard, request three parallel general-purpose agents wi
 The native Pipe uses WebUI server runs and final message persistence. Browser closure is supported while the services remain alive. An approval needs a connected client and defaults to denial. Stop targets the parent runtime. Background children may finish independently. A process restart can interrupt an active turn. Reload before deliberately regenerating. The ledger in WebUI's data/personnel directory prevents blind retry, survives impermanence and is covered by the WebUI Restic job. Restore both services' state from the same backup with writers stopped.
 
 Within a mapped chat, edits and regenerations can branch with the selected text ancestry. Returning from a model override to Personnel also branches to inherit the current agent settings. Missing conversations, large histories and attachments may require a new chat. Deletion in WebUI does not purge Letta.
+
+### Screenshot analysis
+
+With the native Pipe and the existing OpenAI OAuth profile, use a saved owner chat and select Personnel alone. Attach a PNG or JPEG with a question. Crop sensitive information **before upload**. WebUI stores the original immediately. The Pipe checks owner and message linkage and asks before sending the cleaned image to the selected model. Letta retains a copy in its conversation and backups may include both copies.
+
+The [connector](https://github.com/Strange500/open-webui-letta-code/blob/a8d6c94382710f5b575c614c6b17babbfc139332/README.md#screenshot-analysis) accepts one local static upload up to 4 MiB, 4,096 pixels per side and 8,388,608 pixels total. It applies orientation and flattens transparency on white. Output fits 2,000 × 2,000 and 4 MiB. No URL fetch by the Pipe, no external tools, no children, no OCR or fallback model. The next turn quotes the text in a fresh conversation, so it can discuss the answer but cannot inspect the image again. Use separate chats for text files and images. A new root reply requires fresh consent. Keep earlier uploads intact for access checks.
+
+One manual check after reviewed activation: draw a blue circle **left** of an orange triangle and put a short random code **below the triangle**. Save a cropped PNG without personal data, with a neutral filename. Ask “Décris les formes, leurs couleurs et leur position relative. Lis le code et indique sous quelle forme il se trouve.” Confirm once. Verify the spatial relationships and the exact code. The offline wheel checks the request, while this single live prompt tests actual perception.
+
+### Text attachments
+
+Use a saved Personnel chat and the normal WebUI upload button. Attach a synthetic `demo.nix` containing `{ services.demo.enable = true; }` and ask which setting is enabled. Confirm only if the dialog lists item 1 as a complete .nix file of the expected size. Check the read status and ask for the value in a second message without a file. Expect no second file prompt. Declining a new attachment should stop before Letta.
+
+Redact locally before upload. WebUI stores files before confirmation. The Pipe checks owner, message link and original local bytes. It refuses obvious sensitive markers but cannot identify every secret. Up to three nonempty UTF-8 files, 32 KiB combined per turn. Use a smaller redacted excerpt for large files. No truncation. See [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/e46c44ecbb4e04a5ab1307d0bbfb36c88b7da9da/README.md#text-attachments-in-saved-chats).
+
+After confirmation Letta retains the text and the model can see it again in context. The Pipe disables tool approvals and external tools for this branch. Restart between completed turns is supported. A new root reply with the same selection requires confirmation again. Start a new chat after changing or deleting an earlier file, for branches requiring replay or to use tools. Deleting WebUI uploads does not erase Letta records or backups. No additional storage mount, service or credential.
 
 ### Folder instructions
 
