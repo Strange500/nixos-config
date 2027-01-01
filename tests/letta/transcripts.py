@@ -1,12 +1,32 @@
 """Check synthetic inputs through the guest Letta API after both restarts."""
 
 import asyncio
+import base64
 from collections import Counter
 from contextlib import closing
+from io import BytesIO
 import sqlite3
 
 import aiohttp
+from PIL import Image
 import pipe
+
+
+def prompt(msg):
+    text = pipe.assistant_text(msg).rpartition("</system-reminder>")[2].strip()
+    parts = msg["content"]
+    images = [] if isinstance(parts, str) else [part for part in parts if part["type"] == "image"]
+    if text == "LAB-IMAGE":
+        image, = images
+        source = image["source"]
+        assert source["type"] == "base64" and source["media_type"] == "image/png"
+        raw = base64.b64decode(source["data"], validate=True)
+        with Image.open(BytesIO(raw), formats=["PNG"]) as saved:
+            assert saved.size == (96, 64)
+            assert saved.convert("RGB").getpixel((48, 32)) == (255, 165, 0)
+    else:
+        assert not images
+    return text
 
 
 async def verify():
@@ -26,8 +46,9 @@ async def verify():
                     ws, "conversation_messages_list", conversation_id=cid,
                     query={"order": "asc", "limit": 20},
                 )
+                assert not page.get("has_more")
                 prompts = [
-                    pipe.assistant_text(msg).rpartition("</system-reminder>")[2].strip()
+                    prompt(msg)
                     for msg in page["messages"] if msg["message_type"] == "user_message"
                 ]
                 assert len(prompts) == count
@@ -36,7 +57,7 @@ async def verify():
                 users.extend(prompts)
     assert any("LAB-PDF" in text and "Synthetic page two" in text for text in users)
     assert any("LAB-DOC" in text and "fixture-doc-42" in text for text in users)
-    assert any("LAB-IMAGE" in text for text in users)
+    assert users.count("LAB-IMAGE") == 1
     for marker in ("LAB-OMIT", "LAB-DENIED", "LAB-ACP", "LAB-BOUND", "LAB-REJECT", "LAB-KEEP"):
         assert not any(marker in text for text in users)
 

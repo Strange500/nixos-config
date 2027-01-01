@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import secrets
 import sys
+import time
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -159,9 +160,18 @@ def exercise(pw, page, origin, state):
 
     step("approve a plain text upload")
     open_chat(page, origin)
-    with page.expect_response(lambda r: urlsplit(r.url).path.endswith("/process/status")) as processed:
-        attach(page, "lab.txt", "text/plain", b"fixture-doc-42")
-    check(processed.value.ok, "file processing failed")
+    uploaded = attach(page, "lab.txt", "text/plain", b"fixture-doc-42")
+    status_url = origin + "/api/v1/files/" + str(UUID(uploaded["id"])) + "/process/status"
+    # The first HTTP 200 may still report a pending background job.
+    deadline = time.monotonic() + 30
+    while True:
+        response = page.request.get(status_url, max_redirects=0, timeout=5000)
+        check(response.ok, "file processing status unavailable")
+        status = response.json()["status"]
+        if status == "completed":
+            break
+        check(status != "failed" and time.monotonic() < deadline, "file processing failed or timed out")
+        time.sleep(0.25)
     send(page, "LAB-DOC", "pong", consent=("Transmettre au modèle via Letta", "#1 .txt (14 o)", "Allow"))
 
     step("check the raster receipt and explicit refusal before approving a fresh upload")
