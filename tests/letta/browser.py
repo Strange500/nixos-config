@@ -116,7 +116,21 @@ def send(page, prompt, expected, *, consent=None):
     return chat_id
 
 
+def attach(page, name, mime, data):
+    with page.expect_response(lambda r: r.request.method == "POST"
+                              and urlsplit(r.url).path == "/api/v1/files/") as upload:
+        page.locator("#chat-input").locator(
+            'xpath=ancestor::form[1]/preceding-sibling::input[@type="file" and @multiple]'
+        ).set_input_files({
+            "name": name, "mimeType": mime, "buffer": data,
+        })
+    check(upload.value.ok, "upload failed")
+    return upload.value.json()
+
+
 def exercise(pw, page, origin, state):
+    from io import BytesIO
+    from PIL import Image
     from pdf_fixture import document
 
     step("local help and persistent chat")
@@ -134,16 +148,7 @@ def exercise(pw, page, origin, state):
 
     step("upload a real two-page PDF without background indexing")
     open_chat(page, origin)
-    with page.expect_response(lambda r: r.request.method == "POST"
-                              and urlsplit(r.url).path == "/api/v1/files/") as upload:
-        page.locator("#chat-input").locator(
-            'xpath=ancestor::form[1]/preceding-sibling::input[@type="file" and @multiple]'
-        ).set_input_files({
-            "name": "lab.pdf", "mimeType": "application/pdf",
-            "buffer": document("Not selected", "Synthetic page two"),
-        })
-    check(upload.value.ok, "PDF upload failed")
-    file = upload.value.json()
+    file = attach(page, "lab.pdf", "application/pdf", document("LAB-OMIT", "Synthetic page two"))
     check(not (file.get("data") or {}).get("status"), "PDF entered background indexing")
     step("confirm only the selected physical page and await Letta")
     pdf_chat = send(page, "!pdf 2 LAB-PDF", "pong",
@@ -151,6 +156,24 @@ def exercise(pw, page, origin, state):
     check(pdf_chat != chat_id, "expected a separate PDF chat")
     (state / "pdf-chat").write_text(pdf_chat)
     check_permissions(pw, origin, state, pdf_chat, str(UUID(file["id"])))
+
+    step("approve a plain text upload")
+    open_chat(page, origin)
+    with page.expect_response(lambda r: urlsplit(r.url).path.endswith("/process/status")) as processed:
+        attach(page, "lab.txt", "text/plain", b"fixture-doc-42")
+    check(processed.value.ok, "file processing failed")
+    send(page, "LAB-DOC", "pong", consent=("Transmettre au modèle via Letta", "#1 .txt (14 o)", "Allow"))
+
+    step("check the raster receipt and explicit refusal before approving a fresh upload")
+    image = BytesIO()
+    Image.new("RGB", (96, 64), "orange").save(image, format="PNG")
+    for decision, prompt, answer in [
+        ("Deny", "LAB-DENIED", "Capture non transmise"),
+        ("Allow", "LAB-IMAGE", "pong"),
+    ]:
+        open_chat(page, origin)
+        attach(page, "capture.png", "image/png", image.getvalue())
+        send(page, prompt, answer, consent=("Transmettre au modèle", "96 × 64 px", decision))
 
 
 def acp(page, origin, state):
