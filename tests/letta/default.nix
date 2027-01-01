@@ -4,7 +4,9 @@
   serverConfig,
   ...
 }: let
+  pkgs = inputs.nixpkgs.legacyPackages.${system};
   cfg = serverConfig.services.open-webui;
+  runtime = serverConfig.qgroget.server.personnel;
   search = serverConfig.services.searx;
   native = cfg.environment.PERSONNEL_NATIVE == "1";
   bridge = inputs.open-webui-letta-code;
@@ -12,6 +14,11 @@
 in
   assert cfg.environment.PERSONNEL_PIPE == "${source}/pipe.py";
   assert cfg.environment.PERSONNEL_REGISTER == "${source}/register.py";
+  assert !native || cfg.environment.PERSONNEL_PDF_WORKER == "${source}/read-pdf";
+  assert !native || cfg.environment.PERSONNEL_HARNESS == runtime.harness;
+  assert !native || cfg.environment.PERSONNEL_MODELS == builtins.toJSON runtime.models;
+  assert !native || (cfg.environment.PERSONNEL_ACP_SOCKET or null) == runtime.acpSocket;
+  assert !native || (cfg.environment.PERSONNEL_DEFAULT_HANDLE or null) == runtime.defaultHandle;
   assert !native || cfg.environment.PERSONNEL_RESEARCH == "1";
   assert !native || cfg.environment.PERSONNEL_DEV_REVISION == bridge.rev;
   assert !native || cfg.environment.PERSONNEL_DEV_SOCKET == "/run/personnel-dev.sock";
@@ -31,4 +38,11 @@ in
   assert cfg.environment.DEFAULT_MODELS == (if native then "personnel.default" else "Personnel");
   assert cfg.environment.ENABLE_OPENAI_API == (if native then "False" else "True");
   assert builtins.elem cfg.stateDir serverConfig.qgroget.backups.open-webui.paths;
-    bridge.checks.${system}.contract
+    pkgs.runCommand "letta-personnel-contract" {
+      nativeBuildInputs = [pkgs.gitMinimal];
+      PERSONNEL_DEV_TEST_WORKER = ../../modules/server/misc/personnel-dev/worker.py;
+    } ''
+      test -e ${bridge.checks.${system}.contract}
+      ${pkgs.python3}/bin/python -IB ${../personnel-dev/test_batch.py} -v
+      touch "$out"
+    ''

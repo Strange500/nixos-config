@@ -1,6 +1,49 @@
 # Personnel on Server
 
-The [Pipe and protocol tests](https://github.com/Strange500/open-webui-letta-code) are maintained separately. Server consumes the default package from the open-webui-letta-code flake. Its input follows the host nixpkgs and is pinned in flake.lock. The WebUI package has one small startup hook in `lifespan.patch`. Updating the Pipe changes the service environment and avoids rebuilding WebUI. The hook runs after database migrations and before plugin discovery and respects safe mode. It manages only the Function ID `personnel`. No manual import is needed.
+The [Pipe and protocol tests](https://github.com/Strange500/open-webui-letta-code) are maintained separately. Server consumes the default package from the open-webui-letta-code flake. Its input follows the host nixpkgs and is pinned in flake.lock. The WebUI package has a startup hook in `lifespan.patch`. Updating the Pipe changes the service environment and avoids rebuilding WebUI. The hook runs after database migrations and before plugin discovery and respects safe mode. It manages only the Function ID `personnel`. No manual import is needed.
+
+## Runtime choices and acceptance
+
+The default remains the local Letta agent. See [the connector](https://github.com/Strange500/open-webui-letta-code/pull/19) for the full capability table, retention and rollback. `qgroget.server.personnel` is declarative. It does not configure or install external providers or give WebUI access to their credentials.
+
+To test a second harness, first provision a trusted, isolated ACP v1 service outside WebUI. It must expose newline-delimited JSON-RPC on a protected Unix socket, have an empty `/work`, and disable its own tools and unattended access. The client refuses permission requests. The server must enforce its own confinement. Once ready, these settings keep Letta and add a separate text profile.
+
+```nix
+qgroget.server.personnel = {
+  acpSocket = "/run/personnel-acp/chat.sock";
+  acpLabel = "Agent local";
+};
+```
+
+With `harness = "acp";` only ACP serves Personnel. WebUI drops the Letta runtime credentials and service dependency. This does not uninstall the separate Letta container. Give each new provider a distinct socket or label and use a new saved chat. Every ACP request needs confirmation and replays previously approved branch text. No attachment, WebUI command execution by the model, or fallback to Letta. Remove ACP settings to go back to Letta.
+
+For a separate Letta provider, configure it in Letta first. Replace the illustrative values below with exact catalog fields. The inherited handle must also match the actual default of the agent. Profile overrides change the model for a conversation. They do not authenticate the provider or move the agent's shared MemFS.
+
+```nix
+qgroget.server.personnel = {
+  builtins = false;
+  defaultHandle = "local/family/model-v2";
+  models.local = {
+    label = "Personnel local";
+    id = "opaque-v2";
+    handle = "local/family/model-v2";
+    effort = "";
+  };
+};
+```
+
+Use a new owner chat in a disposable folder for the following checks after a reviewed switch.
+
+1. Send `!aide`. Check the local command list and send `!etat` for the local configuration. No model or OAuth call is necessary. Use `!github` to see the public read syntax. ACP and Letta both support confirmed `!web` searches.
+2. Send `!memo ajouter Atlas utilise NixOS.` and confirm. In a different chat under the same folder, check `!memo liste`. Outside that folder it must be absent. Use `!avec-memo Quel système utilise Atlas ?` and check the excerpts before transmission. This is a separate model session. The notebook is distinct from MemFS.
+3. Send `!memo export`, then `!export notes.json 1`. Approve the new WebUI file and check the JSON. In a separate disposable folder, send `!memo importer` followed by the JSON. A second identical import should add zero notes. A response containing several code blocks can be saved as `!export travail.zip`. Deleting a note does not erase chats, files or backups. The SQLite notebook is stored in clear text under the existing private state directory.
+4. Send `!lot [{"path":"pipe.py","old":"title: Personnel","new":"title: Personnel Demo"},{"path":"register.py","old":"Called in the WebUI lifespan","new":"Called during the WebUI lifespan"}]`. Check the revision and both replacements. Expect one test outcome and one diff for two files. Save with `!export correction.diff 1`. No GitHub publication.
+5. Send `!pr` in a fresh Letta chat. Expect “Publication désactivée”. The simulated broker is excluded from the installed package.
+
+For headless browser checks follow `E2E.md` in the locked connector checkout. The script needs a private Playwright session state from this owner. Never commit or copy that file into the Nix store. Running the test creates a saved chat. The optional model turn consumes quota.
+
+When reverting to a connector without the local command filters, open fresh chats. Do not replay old notebook commands into the model. Restore the coordinated connector pin, PDF patch and worker as one change, retaining unrelated lock updates.
+
 
 ## Activation and acceptance
 
@@ -58,7 +101,7 @@ title: Personnel
 title: Personnel Demo
 ```
 
-Check the file, full revision and references to lines 2 and 3 of your message. The dialog omits the literal text. Supply each public snippet on separate lines, up to 1,200 characters each. The connector refuses unquoted edits, tabs, URLs and sensitive markers. Decline anything unexpected. Only submit public code. The request and diff enter the model conversation. The first implementation accepts one unique literal replacement per turn in `pipe.py`, `register.py` or `tests/test_pipe.py`. Use a separate chat for a concurrent task. With the optional GitHubRead tool, confirm an exact commit when inspecting sources. Never approve a shell in Letta for this workflow.
+Check the file, full revision and references to lines 2 and 3 of your message. The dialog omits the literal text. Supply each public snippet on separate lines, up to 1,200 characters each. The connector refuses unquoted edits, tabs, URLs and sensitive markers. Decline anything unexpected. Only submit public code. The request and diff enter the model conversation. The model-driven TestPatch accepts one unique literal replacement per turn in `pipe.py`, `register.py` or `tests/test_pipe.py`. Use a separate chat for a concurrent task. With the optional GitHubRead tool, confirm an exact commit when inspecting sources. Never approve a shell in Letta for this workflow.
 
 Expand WebUI status history for the receipt. Compare the revision to the `open-webui-letta-code` node of the deployed lock. The exact Git diff is retained in the private WebUI state, independently of the short-lived worker. Use the filename from the status, with a 40-hex revision and a 32-hex task ID. As operator, inspect it without executing it.
 
@@ -73,7 +116,7 @@ A successful run reports the process exit only. A test can lie. A nonzero exit (
 ### Isolation and upkeep
 
 * Nix acquires the public flake input by locked revision and content hash during the reviewed build. No client chooses a source or command. At runtime a private [systemd socket](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html) accepts WebUI connections. Each gets a disposable unprivileged service, directory and loopback-only network namespace. The socket ACL trusts the WebUI service, including its installed Functions. Keep that installation single-owner.
-* The trusted worker copies only three regular files from the immutable archive. It creates a synthetic Git base recording the upstream SHA and a local `fix/<task>` branch without remotes. It computes the patch before launching any repository code. No repository hooks, configuration or build scripts are loaded. The scratch tree is removed on return and systemd removes the instance directory on stop.
+* For a local batch the worker validates all one to three edits before applying any, then generates a combined diff and runs the same test once. The trusted worker copies only three regular files from the immutable archive. It creates a synthetic Git base recording the upstream SHA and a local `fix/<task>` branch without remotes. It computes the patch before launching any repository code. No repository hooks, configuration or build scripts are loaded. The scratch tree is removed on return and systemd removes the instance directory on stop.
 * [Bubblewrap](https://github.com/containers/bubblewrap) exposes only those edited files and the Python runtime closure read-only, private proc/dev and 64 MiB temporary space. User, mount, IPC, PID and UTS namespaces isolate the test. Capabilities are dropped and nested user namespaces disabled. The test inherits no client socket, host HOME, Git directory, Podman or Nix daemon, Letta state, keys or WebUI data. Output is discarded. The only test command runs Python with `-B tests/test_pipe.py` and `PYTHONPATH=/src`. Loopback is necessary for the test WebSocket. Like Podman, this shares the host kernel. Keep the kernel and Bubblewrap patched.
 * Maximum two connections. Each service has one CPU quota, 512 MiB RAM, zero swap allowance, 64 tasks and 60 seconds total including a 45-second test timeout. No idle worker, image registry or extra secret. Allow up to 16 KiB per retained diff plus backups. Prune reviewed artifacts individually. Recheck the file list, Python dependencies, version contract and [connector documentation](https://github.com/Strange500/open-webui-letta-code) on upgrades.
 * Run `nix build .#checks.x86_64-linux.personnelDevTest .#checks.x86_64-linux.lettaTest` on a trusted KVM-capable CI runner. The VM uses a dummy source and an actual systemd socket. It checks access, two simultaneous tasks, mount and environment restrictions, loopback isolation, rejection and cleanup. Full flake and Server builds plus the deterministic Letta wheel stay in GitHub Actions. Never grant the worker a build daemon, repository write token or publication tool.
@@ -121,6 +164,14 @@ Use a saved Personnel chat and the normal WebUI upload button. Attach a syntheti
 Redact locally before upload. WebUI stores files before confirmation. The Pipe checks owner, message link and original local bytes. It refuses obvious sensitive markers but cannot identify every secret. Up to three nonempty UTF-8 files, 32 KiB combined per turn. Use a smaller redacted excerpt for large files. No truncation. See [connector limits](https://github.com/Strange500/open-webui-letta-code/blob/e46c44ecbb4e04a5ab1307d0bbfb36c88b7da9da/README.md#text-attachments-in-saved-chats).
 
 After confirmation Letta retains the text and the model can see it again in context. The Pipe disables tool approvals and external tools for this branch. Restart between completed turns is supported. A new root reply with the same selection requires confirmation again. Start a new chat after changing or deleting an earlier file, for branches requiring replay or to use tools. Deleting WebUI uploads does not erase Letta records or backups. No additional storage mount, service or credential.
+
+### PDF page citations
+
+Use one new local text-layer PDF in a saved Personnel chat. Redact before upload. For acceptance use a cover, “Montant 42” on sheet 2, a blank sheet and “Montant 86” on sheet 4. Send `!pdf 2-4 Compare les montants et cite chaque page.` Check pages 2 and 4 and empty page 3 in the receipt. Confirm once and compare both citations to the original. Follow up without a file. Expect no second file prompt. A scan alone should stop before Letta.
+
+Page one includes the cover. Without the selector only the first three physical pages are inspected. For other pages attach a fresh copy. At most six pages per request, 200 sheets per document, 4 MiB raw and 32 KiB of extracted JSON. Check for truncation. No OCR. Letta retains approved text and can reuse it in context. The same access, consent and history rules as text apply. Always check citations in the original.
+
+On this dedicated native instance the [WebUI upload route](https://github.com/open-webui/open-webui/blob/v0.14.1/backend/open_webui/routers/files.py) runs before the model is known. The backend patch uses the raw upload path for ordinary PDFs across the instance. It preserves WebUI originals and skips automatic indexing. Knowledge and channel uploads are separate workflows outside these protections. Personnel also omits PDFs from middleware retrieval. Keep both changes with PERSONNEL_PDF_WORKER and the [connector reader](https://github.com/Strange500/open-webui-letta-code/pull/18). It runs locally with the locked pypdf, no service credentials, a seccomp allowlist, 256 MiB address space, 4 CPU seconds and a 7-second parent timeout. Use trusted files. Avoid sensitive names in upload events. Recheck both patches on WebUI upgrades. To roll back, revert the patch and variable with the input after checking concurrent revisions. Previously uploaded PDFs will not be automatically reindexed.
 
 ### Folder instructions
 
