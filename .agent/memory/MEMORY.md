@@ -10,5 +10,5 @@
 - [ComfyUI](topics/comfyui.md): Server route, persistence, CPU backend, and configuration check.
 - [Letta Code](daily/2026-12-28.md) uses the Server Quadlet and a private persistent home.
 - [Personnel WebSocket Pipe](daily/2026-12-29.md) is maintained separately. See [public GitHub reads](daily/2026-12-30.md#personnel-github-reads), [isolated tests](daily/2026-12-30.md#personnel-offline-development), [confirmations and text attachments](daily/2026-12-31.md) and [operations](../../docs/letta-webui.md).
-- [Postiz startup](daily/2026-12-30.md) and [independent YouTube analytics](daily/2026-12-28.md#postiz). See `docs/postiz.md`.
+- [Postiz startup](daily/2026-12-30.md) and [independent YouTube analytics](daily/2026-12-28.md#postiz). Postiz handles authentication directly for the UI, API and MCP without Authelia. See `docs/postiz.md`.
 - [Personnel screenshots](topics/personnel-images.md) covers saved image uploads, the wheel contract and text-only follow-ups.

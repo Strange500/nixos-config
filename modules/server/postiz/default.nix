@@ -51,7 +51,6 @@ in {
     subdomain = "postiz";
     url = "http://127.0.0.1:4007";
     type = "public";
-    middlewares = ["SSO"];
     # Meta and Threads fetch media without a browser session.
     traefikDynamicConfig.http.routers.postiz-media = {
       rule = "Host(`postiz.${config.qgroget.server.domain}`) && PathPrefix(`/uploads/`) && (Method(`GET`) || Method(`HEAD`))";
