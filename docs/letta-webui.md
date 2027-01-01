@@ -2,6 +2,8 @@
 
 The [Pipe and protocol tests](https://github.com/Strange500/open-webui-letta-code) are maintained separately. Server consumes the default package from the open-webui-letta-code flake. Its input follows the host nixpkgs and is pinned in flake.lock. The WebUI package has a startup hook in `lifespan.patch`. Updating the Pipe changes the service environment and avoids rebuilding WebUI. The hook runs after database migrations and before plugin discovery and respects safe mode. It manages only the Function ID `personnel`. No manual import is needed.
 
+For development without Server, run the [disposable Personnel lab](../tests/letta/README.md). Only [deployment acceptance](../PRODUCTION-ACCEPTANCE.md) needs the real installation.
+
 ## Runtime choices and acceptance
 
 The default remains the local Letta agent. See [the connector](https://github.com/Strange500/open-webui-letta-code/pull/19) for the full capability table, retention and rollback. `qgroget.server.personnel` is declarative. It does not configure or install external providers or give WebUI access to their credentials.

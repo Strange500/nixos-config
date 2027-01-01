@@ -1,0 +1,52 @@
+name: Personnel offline VM
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/personnel-lab.yml'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'modules/server/misc/letta*'
+      - 'modules/server/misc/letta-bridge/**'
+      - 'modules/server/misc/open-webui.nix'
+      - 'modules/server/misc/personnel*'
+      - 'modules/server/misc/personnel-dev/**'
+      - 'tests/letta/**'
+      - 'tests/personnel-dev/**'
+  workflow_dispatch:
+    inputs:
+      connector_sha:
+        description: Optional full commit from Strange500/open-webui-letta-code
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            access-tokens = github.com=${{ github.token }}
+      - uses: cachix/cachix-action@v14
+        with:
+          name: strange500
+          skipPush: true
+      - name: Reserve space for the WebUI closure on the hosted runner
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - name: Build and exercise the locked Personnel stack in disposable VMs
+        env:
+          CONNECTOR_SHA: ${{ inputs.connector_sha }}
+        run: |
+          flags=(--no-update-lock-file)
+          if [[ -n "$CONNECTOR_SHA" ]]; then
+            [[ "$CONNECTOR_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 2
+            flags=(--no-write-lock-file --override-input open-webui-letta-code "github:Strange500/open-webui-letta-code/$CONNECTOR_SHA")
+          fi
+          nix build "${flags[@]}" --no-link -L \
+            .#personnelLab .#checks.x86_64-linux.personnelDevTest .#checks.x86_64-linux.lettaTest
