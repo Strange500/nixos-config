@@ -18,17 +18,31 @@ class InvalidEdit(Exception):
 
 
 def validate(request, revision):
-    if (not isinstance(request, dict) or set(request) != {"revision", "path", "old", "new"}
-            or request["revision"] != revision or not re.fullmatch("[0-9a-f]{40}", revision)
-            or request["path"] not in FILES
-            or not all(isinstance(s, str) and len(s) <= 4096 and
-                       all(c.isprintable() or c in "\n\t" for c in s)
-                       for s in (request["old"], request["new"]))
-            or not request["old"] or request["old"] == request["new"]):
+    if (not isinstance(request, dict) or request.get("revision") != revision
+            or not isinstance(revision, str) or not re.fullmatch("[0-9a-f]{40}", revision)):
         raise InvalidEdit
+    if set(request) == {"revision", "path", "old", "new"}:
+        edits = [{k: request[k] for k in ("path", "old", "new")}]
+    elif set(request) == {"revision", "edits"}:
+        edits = request["edits"]
+    else:
+        raise InvalidEdit
+    if not isinstance(edits, list) or not 1 <= len(edits) <= len(FILES):
+        raise InvalidEdit
+    seen = set()
+    for edit in edits:
+        if (not isinstance(edit, dict) or set(edit) != {"path", "old", "new"}
+                or edit["path"] not in FILES or edit["path"] in seen
+                or not all(isinstance(s, str) and len(s) <= 4096 and
+                           all(c.isprintable() or c in "\n\t" for c in s)
+                           for s in (edit["old"], edit["new"]))
+                or not edit["old"] or edit["old"] == edit["new"]):
+            raise InvalidEdit
+        seen.add(edit["path"])
+    return edits
 
 
-def prepare(config, tree, request, task):
+def prepare(config, tree, edits, task):
     # The flake input is an immutable archive. Never copy .git, attributes,
     # hooks, nested checkouts, symlinks or arbitrary repository paths.
     source = Path(config["source"])
@@ -54,13 +68,18 @@ def prepare(config, tree, request, task):
     git("-c", "user.name=Local", "-c", "user.email=local@invalid",
         "commit", "-m", "Snapshot " + config["revision"])
     git("switch", "-c", "fix/" + task)
-    target = tree / request["path"]
-    before = target.read_bytes()
-    old = request["old"].encode()
-    if before.count(old) != 1:
-        raise InvalidEdit
-    target.write_bytes(before.replace(old, request["new"].encode(), 1))
-    patch = git("diff", "--no-ext-diff", "--no-textconv", "--", request["path"])
+    replacements = {}
+    for edit in edits:
+        name = edit["path"]
+        before = (tree / name).read_bytes()
+        old = edit["old"].encode()
+        first = before.find(old)
+        if first < 0 or before.find(old, first + 1) >= 0:
+            raise InvalidEdit
+        replacements[name] = before.replace(old, edit["new"].encode(), 1)
+    for name, content in replacements.items():
+        (tree / name).write_bytes(content)
+    patch = git("diff", "--no-ext-diff", "--no-textconv", "--", *replacements)
     if not patch.startswith(b"diff --git ") or len(patch) > 16384:
         raise InvalidEdit
     return patch.decode()
@@ -99,11 +118,11 @@ def test(config, tree):
 
 def handle(config, request):
     revision = config["revision"]
-    validate(request, revision)
+    edits = validate(request, revision)
     task = uuid.uuid4().hex
     with tempfile.TemporaryDirectory(dir=config["scratch"]) as folder:
         tree = Path(folder)
-        diff = prepare(config, tree, request, task)
+        diff = prepare(config, tree, edits, task)
         status = test(config, tree)
     return dict(task=task, revision=revision, status=status, diff=diff)
 

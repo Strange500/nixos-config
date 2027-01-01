@@ -9,11 +9,13 @@
   package = inputs.open-webui-letta-code.packages.${pkgs.stdenv.hostPlatform.system}.default;
   bridge = "${package}/share/open-webui-letta-code";
   cfg = config.services.open-webui;
+  runtime = config.qgroget.server.personnel;
+  useLetta = !native || runtime.harness == "letta";
   domain = "chat.${config.qgroget.server.domain}";
   keys = "/persist/letta-keys";
   guard = "-p tcp -d 127.0.0.1 --dport 8790 -m owner ! --uid-owner traefik -j REJECT --reject-with tcp-reset";
 in {
-  imports = lib.optional native (import ./personnel-dev {
+  imports = [./personnel-runtime.nix] ++ lib.optional native (import ./personnel-dev {
     source = inputs.open-webui-letta-code;
     revision = inputs.open-webui-letta-code.rev;
   });
@@ -51,7 +53,8 @@ in {
     package = pkgs.open-webui.overridePythonAttrs (old: {
       # Run after database migrations and before plugin discovery. Keep Pipe
       # changes out of the application derivation and respect upstream safe mode.
-      patches = (old.patches or []) ++ [./letta-bridge/lifespan.patch];
+      patches = (old.patches or []) ++ [./letta-bridge/lifespan.patch]
+        ++ lib.optional native ./letta-bridge/pdf.patch;
       # Open WebUI loads these integrations only in the ENABLE_OTEL branch.
       dependencies = builtins.filter (dep: !(lib.hasPrefix "opentelemetry-instrumentation-" (dep.pname or ""))) old.dependencies;
     });
@@ -76,7 +79,11 @@ in {
       DO_NOT_TRACK = "True";
       ANONYMIZED_TELEMETRY = "False";
     } // lib.optionalAttrs native {
+      PERSONNEL_HARNESS = runtime.harness;
+      PERSONNEL_BUILTINS = if runtime.builtins then "1" else "0";
+      PERSONNEL_MODELS = builtins.toJSON runtime.models;
       PERSONNEL_RESEARCH = "1";
+      PERSONNEL_PDF_WORKER = "${bridge}/read-pdf";
       PERSONNEL_GITHUB_REPOS = "Strange500/nixos-config Strange500/open-webui-letta-code";
       # Direct OpenAI OAuth works for inference but the legacy usage API returns 401.
       PERSONNEL_QUOTA_MODE = "dashboard";
@@ -86,6 +93,11 @@ in {
       ENABLE_FOLLOW_UP_GENERATION = "False";
       ENABLE_SEARCH_QUERY_GENERATION = "False";
       ENABLE_RETRIEVAL_QUERY_GENERATION = "False";
+    } // lib.optionalAttrs (native && runtime.defaultHandle != null) {
+      PERSONNEL_DEFAULT_HANDLE = runtime.defaultHandle;
+    } // lib.optionalAttrs (native && runtime.acpSocket != null) {
+      PERSONNEL_ACP_SOCKET = runtime.acpSocket;
+      PERSONNEL_ACP_LABEL = runtime.acpLabel;
     };
   };
 
@@ -96,11 +108,11 @@ in {
   };
   systemd.services.open-webui = {
     requires = ["letta-keys.service" "firewall.service"];
-    wants = ["letta.service"];
-    after = ["letta-keys.service" "firewall.service" "letta.service"];
+    wants = lib.optional useLetta "letta.service";
+    after = ["letta-keys.service" "firewall.service"] ++ lib.optional useLetta "letta.service";
     partOf = ["firewall.service"];
     serviceConfig = {
-      LoadCredential = lib.optionals native [
+      LoadCredential = lib.optionals (native && useLetta) [
         "agent-id:/persist/letta/agent-id"
         "letta-token:${keys}/token"
       ];
