@@ -34,9 +34,9 @@ qgroget.server.personnel = {
 
 Use a new owner chat in a disposable folder for the following checks after a reviewed switch.
 
-1. Send `!aide`. Check the local command list. No model or OAuth call is necessary.
+1. Send `!aide`. Check the local command list and send `!etat` for the local configuration. No model or OAuth call is necessary. Use `!github` to see the public read syntax. ACP and Letta both support confirmed `!web` searches.
 2. Send `!memo ajouter Atlas utilise NixOS.` and confirm. In a different chat under the same folder, check `!memo liste`. Outside that folder it must be absent. Use `!avec-memo Quel système utilise Atlas ?` and check the excerpts before transmission. This is a separate model session. The notebook is distinct from MemFS.
-3. Send `!memo export`, then `!export notes.json 1`. Approve the new WebUI file and check the JSON. Deleting a note does not erase chats, files or backups. The SQLite notebook is stored in clear text under the existing private state directory.
+3. Send `!memo export`, then `!export notes.json 1`. Approve the new WebUI file and check the JSON. In a separate disposable folder, send `!memo importer` followed by the JSON. A second identical import should add zero notes. A response containing several code blocks can be saved as `!export travail.zip`. Deleting a note does not erase chats, files or backups. The SQLite notebook is stored in clear text under the existing private state directory.
 4. Send `!lot [{"path":"pipe.py","old":"title: Personnel","new":"title: Personnel Demo"},{"path":"register.py","old":"Called in the WebUI lifespan","new":"Called during the WebUI lifespan"}]`. Check the revision and both replacements. Expect one test outcome and one diff for two files. Save with `!export correction.diff 1`. No GitHub publication.
 5. Send `!pr` in a fresh Letta chat. Expect “Publication désactivée”. The simulated broker is excluded from the installed package.
 
