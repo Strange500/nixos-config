@@ -364,6 +364,12 @@
       };
     };
 
+    packages."x86_64-linux".personnelLab = import ./tests/letta/lab.nix {
+      pkgs = nixpkgs.legacyPackages.${system};
+      serverConfig = inputs.self.nixosConfigurations.Server.config;
+      bridge = inputs.open-webui-letta-code;
+    };
+
     packages."x86_64-linux".default = let
       configuredPkgs = import nixpkgs {
         system = "x86_64-linux";

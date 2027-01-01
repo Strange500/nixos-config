@@ -43,6 +43,7 @@ in
       PERSONNEL_DEV_TEST_WORKER = ../../modules/server/misc/personnel-dev/worker.py;
     } ''
       test -e ${bridge.checks.${system}.contract}
+      ${pkgs.python3}/bin/python -IB ${./.}/test_acceptance.py -v
       ${pkgs.python3}/bin/python -IB ${../personnel-dev/test_batch.py} -v
       touch "$out"
     ''
