@@ -77,7 +77,9 @@ in {
     # The entrypoint drops to postgres before opening pgdata (0700).
     # Allow traversal of the bind mount, keeping its host parent root-only.
     "d ${root}/db 0711 root root -"
-    "d ${root}/redis 0755 root root -"
+    # The pinned Redis image runs as 999:999 and creates temporary RDB files
+    # directly in /data. Keep it writable across tmpfiles reactivation.
+    "d ${root}/redis 0700 999 999 -"
     "d ${root}/uploads 0755 root root -"
     "d ${root}/config 0755 root root -"
   ];
