@@ -48,8 +48,8 @@ in {
   };
   qui = pin.mkPinnedImage {
     imageName = "ghcr.io/autobrr/qui";
-    imageDigest = "sha256:5f84882afaa8ae814b9284355a9dc9858c56b10b5eed0bf174ac8d9143a673d8";
-    sha256 = "sha256-GZWimIAglkfOgp4R9XfDh+bA/+G/yXFBv1QTwwdQ1g8=";
+    imageDigest = "sha256:4679bc835de2ac5ceb42262aa663e3a2e90deaa1b194f5c509af1d6ab305dab3";
+    sha256 = "sha256-GerLwE+Grd+MegerCNMPey1IlDXa1Bry9+0/Z1brb/k=";
   };
   questarr = pin.mkPinnedImage {
     imageName = "ghcr.io/doezer/questarr";
