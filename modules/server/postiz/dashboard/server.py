@@ -166,7 +166,11 @@ async def mcp(r):
 
 @web.middleware
 async def protect(r, handler):
-    if r.headers.get('Origin', BASE) != BASE:
+    # Browser OAuth clients may send Origin on discovery and token exchange.
+    # Consent and dashboard POSTs still require the dashboard's own origin.
+    machine = r.path in ('/register', '/token', '/mcp') or r.path.startswith('/.well-known/oauth-')
+    origin = r.headers.get('Origin', BASE)
+    if origin != BASE and not (machine and origin == 'https://chatgpt.com'):
         raise web.HTTPForbidden()
     if r.path in ('/','/ui.js','/api','/authorize'):
         if r.headers.get('Remote-User') != OWNER or (r.method=='POST' and r.headers.get('Origin') != BASE):
@@ -175,8 +179,11 @@ async def protect(r, handler):
         res = await handler(r)
     except (ValueError,TypeError,KeyError,AttributeError):
         return reply(dict(error='invalid_request'),400)
-    res.headers.update({'Cache-Control':'no-store','Referrer-Policy':'no-referrer',
-                        'Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"})
+    # no-referrer makes native form POSTs send Origin: null. Keep the
+    # origin, never the OAuth query string, and allow the validated redirect.
+    form = "'self' https://chatgpt.com" if r.path == '/authorize' else "'self'"
+    res.headers.update({'Cache-Control':'no-store','Referrer-Policy':'strict-origin',
+                        'Content-Security-Policy':f"default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action {form}; base-uri 'none'"})
     return res
 
 

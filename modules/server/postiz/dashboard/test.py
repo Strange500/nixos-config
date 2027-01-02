@@ -19,13 +19,20 @@ async def test():
         assert (await c.post('/api',headers={'Remote-User':'alice'})).status == 403
         assert (await c.post('/register',json={'redirect_uris':['https://evil.invalid']})).status == 400
         uri = 'https://chatgpt.com/connector_platform_oauth_redirect'
-        cid = (await (await c.post('/register',json={'redirect_uris':[uri]})).json())['client_id']
+        chat = {'Origin':'https://chatgpt.com'}
+        for origin in ('null', 'https://other.invalid'):
+            assert (await c.post('/register',headers={'Origin':origin},json={'redirect_uris':[uri]})).status == 403
+        assert (await c.post('/authorize',headers={**headers, **chat})).status == 403
+        assert (await c.post('/mcp',headers=chat)).status == 401
+        cid = (await (await c.post('/register',headers=chat,json={'redirect_uris':[uri]})).json())['client_id']
         verifier = 'x'*45
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
         params = dict(client_id=cid, redirect_uri=uri, code_challenge=challenge, state='ok',
                       code_challenge_method='S256', response_type='code', resource=server.RESOURCE)
         for v in ('wrong',verifier):
             page = await c.get('/authorize',params=params,headers=headers)
+            assert page.headers['Referrer-Policy'] == 'strict-origin'
+            assert "form-action 'self' https://chatgpt.com;" in page.headers['Content-Security-Policy']
             nonce = re.search('value="([^"]+)"',await page.text())[1]
             r = await c.post('/authorize',data={'nonce':nonce},headers=headers,allow_redirects=False)
             code = parse_qs(urlparse(r.headers['Location']).query)['code'][0]
