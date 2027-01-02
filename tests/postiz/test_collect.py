@@ -87,6 +87,32 @@ class Collect(unittest.TestCase):
             self.db.execute("SELECT count(*) FROM observation").fetchone(), (0,)
         )
 
+    def test_partial_reports(self):
+        self.db.execute("INSERT INTO subject(platform,account,publication) VALUES ('youtube','a','')")
+        api = c.Google({})
+        def fake(url, params):
+            metric = params["metrics"]
+            if metric == "engagedViews":
+                raise c.Unavailable()
+            if metric in ("views", "likes,comments,shares"):
+                names = metric.split(",")
+                return dict(columnHeaders=[{"name": name} for name in ["day"] + names],
+                            rows=[["2026-01-30"] + [7]*len(names)])
+            return {}
+        api.request = fake
+        c.collect_subject(self.db, api, "a", "", None, self.today, self.today)
+        self.assertEqual(self.db.execute("SELECT views,likes,engaged FROM daily").fetchone(), (7,7,None))
+        states = dict(self.db.execute("SELECT report,status FROM report_status").fetchall())
+        self.assertEqual(states["engagedViews"], "Unavailable")
+        self.assertEqual(states["subscribersGained,subscribersLost"], "empty")
+        self.assertEqual(states["views"], "ok")
+        sys.path.insert(0, str(MODULE / "dashboard"))
+        import data
+        result = self.db.execute(data.SUMMARY, (self.today-timedelta(days=5),self.today))
+        row = dict(zip([x.name for x in result.description], result.fetchone()))
+        self.assertEqual(row["available"]["views"], "2026-01-30")
+        self.assertIsNone(row["available"]["engagedViews"])
+
     def test_expiry(self):
         self.db.execute("""INSERT INTO subject(platform,account,publication,verified)
         VALUES ('youtube','old','',current_date-30),('youtube','other','',current_date)""")
@@ -103,7 +129,7 @@ class Collect(unittest.TestCase):
         with patch.object(c, "query") as query:
             c.collect_subject(self.db, api, "a", "", None, None, self.today)
             self.assertEqual(
-                query.call_args_list[1].args[4:6],
+                query.call_args_list[len(c.DAILY)].args[4:6],
                 (date(2025, 10, 3), date(2025, 12, 31)),
             )
 

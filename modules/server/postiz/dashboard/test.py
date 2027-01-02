@@ -47,4 +47,16 @@ async def test():
         assert 'error' in await rpc('tools/call',{'name':'swipe'})
 
 
+        assert 'error' in await rpc('tools/call',{'name':'refresh'})
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            server.refresh_path = server.Path(tmp)/'signal'
+            payload = dict(name='refresh',args={})
+            assert (await c.post('/api',json=payload)).status == 403
+            assert not server.refresh_path.exists()
+            assert (await c.post('/api',headers=headers,json=payload)).status == 202
+            assert server.refresh_path.read_text() == 'refresh'
+            assert not (await (await c.post('/api',headers=headers,json=payload)).json())['queued']
+
+
 asyncio.run(test())

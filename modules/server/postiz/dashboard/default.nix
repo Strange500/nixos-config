@@ -5,13 +5,27 @@
   ...
 }: let
   domain = "analytics.${config.qgroget.server.domain}";
-  python = pkgs.python3.withPackages (p: [p.aiohttp p.psycopg p.tzdata]);
+  python = pkgs.python3.withPackages (p: [p.aiohttp p.psycopg p.tzdata p.requests]);
   guard = "-p tcp -d 127.0.0.1 --dport 8794 -m owner ! --uid-owner traefik -j REJECT --reject-with tcp-reset";
   package = pkgs.runCommand "social-dashboard" {} ''
     cp -r ${./.} "$out"
     cd "$out"
     ${python}/bin/python -B test.py
     ${pkgs.nodejs}/bin/node test.cjs
+    export PATH=${pkgs.postgresql_17}/bin:$PATH
+    export PGHOST="$TMPDIR" PGUSER=postgres
+    initdb -D "$TMPDIR/db" -U postgres --locale=C --encoding=UTF8
+    pg_ctl -D "$TMPDIR/db" -o "-c listen_addresses= -k $TMPDIR" -l "$TMPDIR/log" -w start
+    trap 'pg_ctl -D "$TMPDIR/db" -m immediate stop' EXIT
+    createuser socialreader
+    createuser socialstats
+    createdb -O socialstats socialstats
+    mkdir -p "$TMPDIR/src/"{tests/postiz,modules/server/postiz/dashboard}
+    cp ${../../../../tests/postiz/test_collect.py} "$TMPDIR/src/tests/postiz/test_collect.py"
+    cp ${../schema.sql} "$TMPDIR/src/modules/server/postiz/schema.sql"
+    cp ${../collect.py} "$TMPDIR/src/modules/server/postiz/collect.py"
+    cp data.py "$TMPDIR/src/modules/server/postiz/dashboard/"
+    TEST_DB='dbname=socialstats user=socialstats' ${python}/bin/python -B "$TMPDIR/src/tests/postiz/test_collect.py"
   '';
 in {
   networking.firewall.extraCommands = ''
@@ -48,6 +62,7 @@ in {
       ExecStart = "${python}/bin/python -B ${package}/server.py";
       Restart = "on-failure";
       ProtectSystem = "strict";
+      ReadWritePaths = ["/run/socialstats-refresh"];
       ProtectHome = true;
       NoNewPrivileges = true;
       PrivateTmp = true;

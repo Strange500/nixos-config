@@ -39,7 +39,11 @@ in {
     };
   };
   systemd = {
-    tmpfiles.rules = ["d /var/lib/postgresql/socialstats-17 0700 postgres postgres -"];
+    tmpfiles.rules = ["d /var/lib/postgresql/socialstats-17 0700 postgres postgres -" "f /run/socialstats-refresh 0600 socialreader socialreader -"];
+    paths.socialstats = {
+      wantedBy = ["multi-user.target"];
+      pathConfig.PathChanged = "/run/socialstats-refresh";
+    };
     services.socialstats = {
       after = ["postgresql.service" "postgresql-setup.service" "sops-install-secrets.service" "network-online.target"];
       requires = ["postgresql.service" "postgresql-setup.service" "sops-install-secrets.service"];
@@ -61,9 +65,10 @@ in {
     timers.socialstats = {
       wantedBy = ["timers.target"];
       timerConfig = {
-        OnCalendar = "*-*-* 06:15:00";
+        OnCalendar = "*-*-* 00/4:15:00";
+        OnActiveSec = "45s";
         Persistent = true;
-        RandomizedDelaySec = "10m";
+        RandomizedDelaySec = "15s";
       };
     };
   };
