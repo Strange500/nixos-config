@@ -11,7 +11,7 @@ Le flake racine importe ce module via postiz/analytics.nix. Le dashboard lit soc
 
 ## Contrôles
 
-GET /mcp sans jeton doit répondre 401 avec WWW-Authenticate, sans redirection. Vérifier la découverte sous /.well-known/oauth-protected-resource/mcp. Seuls les callbacks ChatGPT sont acceptés par l'enregistrement dynamique. PKCE S256, jetons opaques en mémoire, accès 1 h et renouvellement rotatif 30 jours. Redémarrer social-dashboard révoque toutes les sessions et invalide les identifiants dynamiques. Réenregistrer alors le connecteur. Ne jamais journaliser les en-têtes ou corps OAuth. Pour retirer le service, annuler la PR et redéployer. La table manuelle reste dans PostgreSQL.
+GET /mcp sans jeton doit répondre 401 avec WWW-Authenticate, sans redirection. Vérifier la découverte sous /.well-known/oauth-protected-resource/mcp. Seuls les callbacks ChatGPT sont acceptés par l'enregistrement dynamique. PKCE S256, jetons opaques avec empreintes persistantes, accès 1 h et renouvellement rotatif 30 jours. Les identifiants publics sont stables par callback. Une empreinte de migration reconnaît uniquement la paire historique exacte. Les codes et consentements en cours expirent au redémarrage. Seules les empreintes des jetons sont conservées dans /var/lib/social-dashboard/grants.sqlite avec le propriétaire, le client, le type, la ressource et la date d’expiration. Pour révoquer toutes les sessions, arrêter social-dashboard, supprimer la base des sessions et ses fichiers auxiliaires puis redémarrer le service. Ne jamais journaliser les en-têtes ou corps OAuth. Pour retirer le service, annuler la PR et redéployer. La table manuelle reste dans PostgreSQL.
 
 ## Collecte et diagnostic
 

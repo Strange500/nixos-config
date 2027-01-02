@@ -6,7 +6,7 @@ import base64
 import re
 from aiohttp.test_utils import TestClient, TestServer
 
-os.environ.update(OWNER='alice', ORIGIN='https://test.invalid')
+os.environ.update(GRANTS_DB=':memory:', OWNER='alice', ORIGIN='https://test.invalid')
 import server
 
 
@@ -29,6 +29,8 @@ async def test():
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
         params = dict(client_id=cid, redirect_uri=uri, code_challenge=challenge, state='ok',
                       code_challenge_method='S256', response_type='code', resource=server.RESOURCE)
+        assert not server.registered(uri,'0'*64)
+        assert not server.registered('https://chatgpt.com/connector/oauth/other',cid)
         for v in ('wrong',verifier):
             page = await c.get('/authorize',params=params,headers=headers)
             assert page.headers['Referrer-Policy'] == 'strict-origin'
@@ -57,6 +59,21 @@ async def test():
             assert (await c.post('/api',headers=headers,json=payload)).status == 202
             assert server.refresh_path.read_text() == 'refresh'
             assert not (await (await c.post('/api',headers=headers,json=payload)).json())['queued']
+
+
+        with TemporaryDirectory() as tmp:
+            path = tmp+'/grants.sqlite'
+            import json
+            grants = server.Grants(path)
+            pair = json.loads(grants.exchange(cid).text)
+            grants.db.close()
+            assert pair['refresh_token'].encode() not in server.Path(path).read_bytes()
+            grants = server.Grants(path)
+            assert grants.get(pair['access_token'],'access') == (cid,)
+            assert grants.exchange('wrong',pair['refresh_token']).status == 400
+            assert grants.exchange(cid,pair['refresh_token']).status == 200
+            assert grants.exchange(cid,pair['refresh_token']).status == 400
+            grants.db.close()
 
 
 asyncio.run(test())
