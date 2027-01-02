@@ -57,7 +57,7 @@ in {
       MemoryMax = "512M";
     };
   };
-  services.authelia.instances.qgroget.settings.access_control.rules = lib.mkBefore [{
+  services.authelia.instances.qgroget.settings.access_control.rules = lib.mkOrder 550 [{
     inherit domain;
     policy = "two_factor";
     subject = ["user:${config.qgroget.user.username}"];
