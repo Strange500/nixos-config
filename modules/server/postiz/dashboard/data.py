@@ -6,7 +6,20 @@ from psycopg.rows import dict_row
 DB = "host=/run/postgresql port=55432 dbname=socialstats connect_timeout=3 options='-c statement_timeout=8000'"
 SUMMARY = """
 WITH totals AS (
- SELECT account,publication,max(first_day) AS through,count(*) AS days,
+ SELECT account,publication,max(first_day) FILTER(WHERE metrics->>'views' IS NOT NULL) AS through,
+ count(metrics->>'views') AS days,
+ jsonb_build_object(
+ 'views',max(first_day) FILTER(WHERE metrics->>'views' IS NOT NULL),
+ 'engagedViews',max(first_day) FILTER(WHERE metrics->>'engagedViews' IS NOT NULL),
+ 'estimatedMinutesWatched',max(first_day) FILTER(WHERE metrics->>'estimatedMinutesWatched' IS NOT NULL),
+ 'averageViewDuration',max(first_day) FILTER(WHERE metrics->>'averageViewDuration' IS NOT NULL),
+ 'averageViewPercentage',max(first_day) FILTER(WHERE metrics->>'averageViewPercentage' IS NOT NULL),
+ 'likes',max(first_day) FILTER(WHERE metrics->>'likes' IS NOT NULL),
+ 'comments',max(first_day) FILTER(WHERE metrics->>'comments' IS NOT NULL),
+ 'shares',max(first_day) FILTER(WHERE metrics->>'shares' IS NOT NULL),
+ 'subscribersGained',max(first_day) FILTER(WHERE metrics->>'subscribersGained' IS NOT NULL),
+ 'subscribersLost',max(first_day) FILTER(WHERE metrics->>'subscribersLost' IS NOT NULL)) AS available,
+
  sum((metrics->>'views')::bigint)::bigint AS views,
  sum((metrics->>'engagedViews')::bigint)::bigint AS engaged,
  sum((metrics->>'estimatedMinutesWatched')::numeric)::float AS minutes,
@@ -22,10 +35,10 @@ WITH totals AS (
  FROM observation WHERE platform='youtube' AND kind='snapshot'
  ORDER BY account,publication,last_day DESC
 )
-SELECT account,publication,published,verified,through,days,views,engaged,minutes,gained,lost,
+SELECT account,publication,published,verified,collected,available,through,days,views,engaged,minutes,gained,lost,
  likes,comments,shares,metrics->>'title' AS title,metrics->>'subscriberCount' AS subscribers,
  swipe::float,updated_at
-FROM subject LEFT JOIN totals USING(account,publication)
+FROM dashboard_subject LEFT JOIN totals USING(account,publication)
 LEFT JOIN latest USING(account,publication)
 LEFT JOIN manual_swipe USING(platform,account,publication)
 WHERE platform='youtube' AND verified > current_date-29
@@ -40,18 +53,26 @@ def query(tool, args):
             start = end - timedelta(days=args.get('days', 28)-1)
             result = db.execute(SUMMARY, (start, end)).fetchall()
             trend = db.execute("""
-                SELECT account,day,views FROM daily JOIN subject USING(platform,account,publication)
+                SELECT account,day,views FROM daily JOIN dashboard_subject USING(platform,account,publication)
                 WHERE platform='youtube' AND publication='' AND day BETWEEN %s AND %s
                 AND verified > current_date-29 ORDER BY day
             """, (start, end)).fetchall()
-            return dict(start=start, end=end, rows=result, trend=trend)
+            diagnostics = db.execute("""
+                SELECT account,report,checked,first_day,last_day,status,row_count
+                FROM report_status JOIN dashboard_subject USING(platform,account,publication)
+                WHERE publication='' AND report NOT LIKE 'history:%'
+                ORDER BY account,report
+            """).fetchall()
+            last = db.execute("SELECT started,finished,status FROM collection_run").fetchone()
+            return dict(start=start, end=end, rows=result, trend=trend,
+                        diagnostics=diagnostics, collection=last)
         key = args['account'], args['publication']
         if tool == 'retention':
             return db.execute("""
                 SELECT first_day,last_day,segment::float AS x,
                 (metrics->>'audienceWatchRatio')::float AS y,
                 (metrics->>'relativeRetentionPerformance')::float AS relative
-                FROM observation JOIN subject USING(platform,account,publication)
+                FROM observation JOIN dashboard_subject USING(platform,account,publication)
                 WHERE platform='youtube' AND account=%s AND publication=%s
                 AND kind='retention' AND verified > current_date-29 ORDER BY x
             """, key).fetchall()

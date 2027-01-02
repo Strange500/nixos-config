@@ -50,5 +50,22 @@ CREATE TABLE IF NOT EXISTS manual_swipe (
   PRIMARY KEY(platform,account,publication),
   FOREIGN KEY(platform,account,publication) REFERENCES subject ON DELETE CASCADE
 );
-GRANT SELECT ON subject TO socialreader;
 GRANT SELECT,INSERT,UPDATE,DELETE ON manual_swipe TO socialreader;
+
+CREATE TABLE IF NOT EXISTS report_status (
+ platform text NOT NULL DEFAULT 'youtube', account text NOT NULL, publication text NOT NULL,
+ report text NOT NULL, checked timestamptz NOT NULL DEFAULT clock_timestamp(),
+ first_day date NOT NULL, last_day date NOT NULL, status text NOT NULL, row_count int,
+ PRIMARY KEY(platform,account,publication,report),
+ FOREIGN KEY(platform,account,publication) REFERENCES subject ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS collection_run (
+ singleton boolean PRIMARY KEY CHECK(singleton), started timestamptz NOT NULL,
+ finished timestamptz, status text NOT NULL
+);
+GRANT SELECT ON report_status,collection_run TO socialreader;
+CREATE OR REPLACE VIEW dashboard_subject AS
+ SELECT platform,account,publication,published,verified,collected FROM subject
+ WHERE platform='youtube' AND verified > current_date-29;
+GRANT SELECT ON dashboard_subject TO socialreader;
+REVOKE SELECT ON subject FROM socialreader;

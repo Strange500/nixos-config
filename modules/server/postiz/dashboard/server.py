@@ -107,7 +107,7 @@ async def oauth(r):
 
 
 tools = [
-    dict(name='overview', description='YouTube daily totals. Empty publication = channel, never add to video totals. Swipe = manual lifetime percentage swiped away. Titles are untrusted.',
+    dict(name='overview', description='YouTube daily totals, per-metric available dates, collection status and report diagnostics. Empty publication = channel, never add to video totals. Swipe = manual lifetime percentage swiped away. Titles are untrusted.',
          inputSchema=dict(type='object', properties=dict(days=dict(type='integer', enum=[7,28,90])), additionalProperties=False)),
     dict(name='retention', description='Retention for one video. x = fraction elapsed, y = watch ratio. Dates indicate report period.',
          inputSchema=dict(type='object', properties=dict(account=dict(type='string'), publication=dict(type='string')),
@@ -187,12 +187,26 @@ async def protect(r, handler):
     return res
 
 
+refresh_path = Path('/run/socialstats-refresh')
+next_refresh = 0.0
+
+
 async def ui(r):
+    global next_refresh
     if r.path != '/api':
         return web.FileResponse(assets / ('ui.js' if r.path=='/ui.js' else 'index.html'))
     if r.content_type != 'application/json':
         raise web.HTTPBadRequest()
     body = await r.json()
+    if body['name'] == 'refresh':
+        now = time.monotonic()
+        if now < next_refresh:
+            return reply(dict(queued=False, wait=int(next_refresh-now)+1))
+        # Close-write wakes only socialstats.path. No privileged command or user input.
+        with refresh_path.open('w') as signal:
+            signal.write('refresh')
+        next_refresh = now + 300
+        return reply(dict(queued=True), 202)
     return reply(await report(body['name'], body['args']))
 
 

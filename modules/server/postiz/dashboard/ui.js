@@ -42,10 +42,51 @@ function plot(id,sets,first,last,suffix){
     }
   })
 }
+const labels={views:'Vues',engagedViews:'Vues engagées',estimatedMinutesWatched:'Minutes',averageViewDuration:'Durée moyenne',averageViewPercentage:'Part visionnée',likes:'J’aime',comments:'Commentaires',shares:'Partages',subscribersGained:'Abonnés gagnés',subscribersLost:'Abonnés perdus'}
+function availability(parent,x,reports=[]){
+  const block=add(parent,'details','')
+  add(block,'summary','Disponibilité par métrique')
+  for(const [key,label] of Object.entries(labels)){
+    add(block,'p',label+' · '+(x.available?.[key]||'—'))
+  }
+  for(const r of reports){
+    const status=r.status==='ok'?r.row_count+' lignes':r.status==='empty'?'réponse vide':'erreur '+r.status
+    add(block,'small',r.report.split(',').map(k=>labels[k]||k).join(', ')+' · '+status+' · '+r.checked.slice(0,16))
+    add(block,'br','')
+  }
+}
+let timer
+$('reload').onclick=()=>load()
+$('refresh').onclick=async()=>{
+  const btn=$('refresh')
+  btn.disabled=true
+  try{
+    const r=await api('refresh',{})
+    $('feedback').textContent=r.queued?'Demande envoyée. Suivi automatique pendant cinq minutes.':'Demande récente. Réessayer dans '+r.wait+' s.'
+    if(!r.queued)return
+    clearInterval(timer)
+    let left=30
+    const previous=$('run').textContent
+    timer=setInterval(async()=>{
+      if(--left<=0){
+        clearInterval(timer)
+        $('feedback').textContent='Suivi terminé. Vérifier la dernière collecte.'
+      }
+      const run=await load()
+      if(run?.finished&&$('run').textContent!==previous){
+        clearInterval(timer)
+        $('feedback').textContent='Collecte terminée. Rapports relus.'
+      }
+    },10000)
+  }finally{btn.disabled=false}
+}
 async function load(){
   const rev=++version,days=+$('days').value
   const r=await api('overview',{days})
   if(rev!==version)return
+  const run=r.collection
+  const states={running:'en cours',ok:'terminée',partial:'partielle',error:'échec'}
+  $('run').textContent=run?'Collecte '+states[run.status]+' · '+(run.finished||run.started).slice(0,19):'En attente de collecte'
   rows=r.rows
   channels=rows.filter(x=>!x.publication).sort((a,b)=>a.account.localeCompare(b.account))
   $('status').textContent=channels.length?r.start+' → '+r.end+' · Rapports quotidiens · Les totaux peuvent être partiels.':'Aucune chaîne vérifiée. Configurer les accès YouTube puis lancer socialstats.'
@@ -60,7 +101,8 @@ async function load(){
     add(card,'b',fmt(x.views)+' vues')
     add(card,'div',fmt(x.minutes==null?null:x.minutes/60)+' h · '+fmt(x.subscribers)+' abonnés')
     add(card,'p','Gagnés +'+fmt(x.gained)+' / perdus −'+fmt(x.lost))
-    add(card,'small',(x.days||0)+'/'+days+' jours · dernier rapport '+(x.through||'—'))
+    add(card,'small',(x.days||0)+'/'+days+' jours · dernières vues '+(x.through||'—'))
+    availability(card,x,(r.diagnostics||[]).filter(d=>d.account===x.account))
     const values=Array.from({length:days},(_,j)=>[j/(days-1),null])
     for(const t of r.trend)if(t.account===x.account)values[(Date.parse(t.day)-Date.parse(r.start))/86400000][1]=t.views
     return values
@@ -68,6 +110,7 @@ async function load(){
   if(channels.some(x=>x.account===old))$('filter').value=old
   plot('trend',series,r.start,r.end,'')
   table()
+  return run
 }
 function table(){
   $('list').replaceChildren()
@@ -83,6 +126,8 @@ function table(){
 }
 async function detail(x){
   const key=selected={account:x.account,publication:x.publication}
+  $('availability').replaceChildren()
+  availability($('availability'),x)
   $('title').textContent=x.title||x.publication
   $('swipe').value=x.swipe??''
   $('saved').textContent=x.updated_at?'Saisi le '+x.updated_at.slice(0,10):''

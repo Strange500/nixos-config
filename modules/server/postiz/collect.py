@@ -23,8 +23,11 @@ ANALYTICS = "https://youtubeanalytics.googleapis.com/v2/reports"
 REPORTING = "https://youtubereporting.googleapis.com/v1/jobs"
 TOKEN = "https://oauth2.googleapis.com/token"
 DAILY = (
-    "views,engagedViews,likes,comments,shares,estimatedMinutesWatched,"
-    "averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost"
+    "views",
+    "engagedViews",
+    "estimatedMinutesWatched,averageViewDuration,averageViewPercentage",
+    "likes,comments,shares",
+    "subscribersGained,subscribersLost",
 )
 MONEY = "estimatedRevenue,estimatedAdRevenue,adImpressions,monetizedPlaybacks,cpm,playbackBasedCpm"
 
@@ -120,7 +123,8 @@ def save(db, account, video, kind, start, end, segment, metrics):
     db.execute(
         """INSERT INTO observation VALUES ('youtube',%s,%s,%s,%s,%s,%s,%s)
                   ON CONFLICT (platform,account,publication,kind,first_day,last_day,segment)
-                  DO UPDATE SET metrics=EXCLUDED.metrics""",
+                  DO UPDATE SET metrics=CASE WHEN EXCLUDED.kind='daily'
+                  THEN observation.metrics || EXCLUDED.metrics ELSE EXCLUDED.metrics END""",
         (account, video, kind, start, end, segment, Jsonb(metrics)),
     )
 
@@ -181,7 +185,29 @@ def inventory(db, api, account, today):
     return set(found)
 
 
-def query(db, api, account, video, start, end, kind, dims, metrics, extra=""):
+def query(db, api, account, video, start, end, kind, dims, metrics, extra="", history=False):
+    report = ("history:" if history else "") + (metrics if kind == "daily" else kind)
+    def record(status, count=None):
+        db.execute("""INSERT INTO report_status
+            (account,publication,report,first_day,last_day,status,row_count)
+            VALUES (%s,%s,%s,%s,%s,%s,%s)
+            ON CONFLICT(platform,account,publication,report) DO UPDATE SET
+            checked=clock_timestamp(),first_day=excluded.first_day,last_day=excluded.last_day,
+            status=excluded.status,row_count=excluded.row_count""",
+            (account,video,report,start,end,status,count))
+        if status != "ok":
+            print("analytics", account, video or "channel", report, start, end, status, file=sys.stderr)
+    try:
+        count = fetch_report(db, api, account, video, start, end, kind, dims, metrics, extra)
+    except Revoked:
+        raise
+    except Exception as exc:
+        record(type(exc).__name__)
+        raise
+    record("ok" if count else "empty", count)
+
+
+def fetch_report(db, api, account, video, start, end, kind, dims, metrics, extra):
     filters = ([f"video=={video}"] if video else []) + ([extra] if extra else [])
     args = {
         "ids": "channel==MINE",
@@ -195,6 +221,8 @@ def query(db, api, account, video, start, end, kind, dims, metrics, extra=""):
     if kind == "search":
         args.update(sort="-views", maxResults=25)
     result = api.request(ANALYTICS, args)
+    if not result.get("rows"):
+        return 0
     columns = [c["name"] for c in result["columnHeaders"]]
     with db.transaction():
         if "day" not in dims.split(","):
@@ -208,6 +236,7 @@ def query(db, api, account, video, start, end, kind, dims, metrics, extra=""):
             day = data.pop("day", None)
             label = "|".join(str(data.pop(d)) for d in dims.split(",") if d != "day")
             save(db, account, video, kind, day or start, day or end, label, data)
+    return len(result["rows"])
 
 
 def collect_subject(db, api, account, video, published, cursor, today):
@@ -219,12 +248,22 @@ def collect_subject(db, api, account, video, published, cursor, today):
     if end < earliest:
         return
     start = max(earliest, today - 30 * DAY)
-    query(db, api, account, video, start, end, "daily", "day", DAILY)
+    def daily(lo, hi, history=False):
+        complete = True
+        for group in DAILY:
+            try:
+                query(db, api, account, video, lo, hi, "daily", "day", group, history=history)
+            except Unavailable:
+                api.partial = True
+                complete = False
+        return complete
+
+    daily(start, end)
     before = min(cursor or start, start)
     if before > earliest:
         back = max(earliest, before - 90 * DAY)
-        query(db, api, account, video, back, before - DAY, "daily", "day", DAILY)
-        before = back
+        if daily(back, before - DAY, True):
+            before = back
     db.execute(
         """UPDATE subject SET cursor_day=%s,collected=now()
                   WHERE platform='youtube' AND account=%s AND publication=%s""",
@@ -356,7 +395,7 @@ def run(db, accounts, today):
                 (account,),
             ).fetchall()
             for args in queue:
-                if api.remaining < 12:
+                if api.remaining < 18:
                     break
                 try:
                     collect_subject(db, api, account, *args, today)
@@ -364,7 +403,8 @@ def run(db, accounts, today):
                     failed = True
                     print("rapport quotidien indisponible", file=sys.stderr)
             failed |= api.partial
-            if api.remaining < 12:
+            if api.remaining < 18:
+                failed = True
                 print("budget atteint, reprise au prochain passage", file=sys.stderr)
         except Revoked:
             db.execute(
@@ -395,4 +435,12 @@ if __name__ == "__main__":
         channels = json.loads(
             (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "channels").read_text()
         )
-        sys.exit(run(db, channels, datetime.now(PACIFIC).date()))
+        db.execute("""INSERT INTO collection_run VALUES (true,clock_timestamp(),NULL,'running')
+            ON CONFLICT(singleton) DO UPDATE SET started=excluded.started, finished=NULL,status='running'""")
+        status = "error"
+        try:
+            code = run(db, channels, datetime.now(PACIFIC).date())
+            status = "partial" if code else "ok"
+        finally:
+            db.execute("UPDATE collection_run SET finished=clock_timestamp(),status=%s", (status,))
+        sys.exit(code)
