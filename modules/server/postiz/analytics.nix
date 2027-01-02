@@ -7,6 +7,7 @@
   python = pkgs.python3.withPackages (p: [p.requests p.psycopg]);
   connection = "host=/run/postgresql port=55432 dbname=socialstats";
 in {
+  imports = [./dashboard];
   # Honcho already publishes 5432 on the host. Peer authentication only.
   services.postgresql = {
     enable = true;

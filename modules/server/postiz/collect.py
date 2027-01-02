@@ -127,7 +127,7 @@ def save(db, account, video, kind, start, end, segment, metrics):
 
 def inventory(db, api, account, today):
     channel = api.request(
-        DATA + "channels", {"part": "contentDetails,statistics", "mine": "true"}
+        DATA + "channels", {"part": "contentDetails,statistics,snippet", "mine": "true"}
     )["items"]
     if len(channel) != 1 or channel[0]["id"] != account:
         raise Revoked()
@@ -141,7 +141,7 @@ def inventory(db, api, account, today):
         )
         save(db, account, video, "snapshot", today, today, "", stats)
 
-    register("", None, channel[0]["statistics"])
+    register("", None, dict(channel[0]["statistics"], title=channel[0].get("snippet", {}).get("title")))
     playlist = channel[0]["contentDetails"]["relatedPlaylists"]["uploads"]
     ids = set()
     for item in api.pages(
@@ -171,7 +171,7 @@ def inventory(db, api, account, today):
                     .astimezone(PACIFIC)
                     .date()
                 )
-                register(video["id"], published, video.get("statistics", {}))
+                register(video["id"], published, dict(video.get("statistics", {}), title=info.get("title")))
                 found.append(video["id"])
     db.execute(
         """DELETE FROM subject WHERE platform='youtube' AND account=%s

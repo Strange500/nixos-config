@@ -41,3 +41,14 @@ WHERE day >= published AND day < published + horizon
 GROUP BY platform, account, publication, published, horizon;
 
 GRANT SELECT ON observation,daily,milestones TO socialreader;
+
+CREATE TABLE IF NOT EXISTS manual_swipe (
+  platform text NOT NULL DEFAULT 'youtube' CHECK(platform='youtube'),
+  account text NOT NULL, publication text NOT NULL CHECK(publication <> ''),
+  swipe numeric(5,2) NOT NULL CHECK(swipe BETWEEN 0 AND 100),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(platform,account,publication),
+  FOREIGN KEY(platform,account,publication) REFERENCES subject ON DELETE CASCADE
+);
+GRANT SELECT ON subject TO socialreader;
+GRANT SELECT,INSERT,UPDATE,DELETE ON manual_swipe TO socialreader;

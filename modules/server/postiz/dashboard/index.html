@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio · YouTube</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1280px;padding:4vw;background:#101319;color:#f4f6fd;font:15px system-ui;font-variant-numeric:tabular-nums}header,section,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}h1{letter-spacing:-1px}small,p,label{color:#acb5c8}article,main,aside{background:#191e28;border:1px solid #303845;border-radius:16px;padding:20px;margin:10px 0}article{flex:1;min-width:215px;border-top:3px solid var(--ink)}b{display:block;font-size:30px;margin:8px 0}select,input,button{background:#252c39;color:white;padding:10px;border:1px solid #414c60;border-radius:9px;font:inherit;max-width:100%}button,select{cursor:pointer}button:hover{background:#374862}button.primary{color:#101319;background:#8be2c4}main{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid #303845}th{color:#abb6ca;font-weight:500}td:first-child,th:first-child{text-align:left}td button{white-space:normal;text-align:left;min-width:220px;max-width:330px;background:none;border:none;padding:0}canvas{width:100%;height:230px}aside{border-color:#8be2c4}h2{font-size:19px}section{align-items:stretch}#error{color:#ffa499}a{color:#8be2c4} [hidden]{display:none}
+</style>
+<header><h1>Studio <small> / YouTube</small></h1><select id="days" aria-label="Période"><option value="7">7 derniers jours</option><option value="28" selected>28 derniers jours</option><option value="90">90 derniers jours</option></select></header>
+<p id="status">Chargement…</p><p id="error" role="alert"></p><section id="cards"></section>
+<main><h2>Vues par jour</h2><canvas id="trend"></canvas><small>Jours sans rapport laissés vides · Fuseau du Pacifique</small></main>
+<aside id="detail" hidden><button id="close">Fermer</button><h2 id="title"></h2>
+<form id="manual"><label>Swipe depuis la publication (% ayant balayé) <input id="swipe" type="number" min="0" max="100" step=".01" placeholder="Non saisi"></label> <button class="primary">Enregistrer</button> <small id="saved"></small></form>
+<p>Champ vide pour effacer. Si Studio affiche le taux de poursuite, saisir 100 moins ce taux.</p>
+<h2>Rétention de l’audience</h2><p id="period"></p><canvas id="curve"></canvas></aside>
+<main><nav><h2>Vidéos</h2><select id="filter" aria-label="Chaîne"></select><input id="search" placeholder="Rechercher une vidéo"><small>Cliquer sur un titre pour voir sa rétention et saisir le swipe.</small></nav>
+<table><thead><tr><th>Vidéo</th><th>Vues ↓</th><th>Engagées</th><th>Heures</th><th>Abonnés +</th><th>J’aime</th><th>Commentaires</th><th>Partages</th><th>Swipe manuel</th></tr></thead><tbody id="list"></tbody></table></main>
+<script src="/ui.js"></script></html>

@@ -1,0 +1,43 @@
+import os
+import asyncio
+from urllib.parse import urlparse, parse_qs
+import hashlib
+import base64
+import re
+from aiohttp.test_utils import TestClient, TestServer
+
+os.environ.update(OWNER='alice', ORIGIN='https://test.invalid')
+import server
+
+
+async def test():
+    async with TestClient(TestServer(server.app)) as c:
+        assert (await c.get('/')).status == 403
+        assert (await c.post('/mcp')).status == 401
+        headers = {'Remote-User':'alice', 'Origin':server.BASE}
+        assert (await c.get('/',headers=headers)).status == 200
+        assert (await c.post('/api',headers={'Remote-User':'alice'})).status == 403
+        assert (await c.post('/register',json={'redirect_uris':['https://evil.invalid']})).status == 400
+        uri = 'https://chatgpt.com/connector_platform_oauth_redirect'
+        cid = (await (await c.post('/register',json={'redirect_uris':[uri]})).json())['client_id']
+        verifier = 'x'*45
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
+        params = dict(client_id=cid, redirect_uri=uri, code_challenge=challenge, state='ok',
+                      code_challenge_method='S256', response_type='code', resource=server.RESOURCE)
+        for v in ('wrong',verifier):
+            page = await c.get('/authorize',params=params,headers=headers)
+            nonce = re.search('value="([^"]+)"',await page.text())[1]
+            r = await c.post('/authorize',data={'nonce':nonce},headers=headers,allow_redirects=False)
+            code = parse_qs(urlparse(r.headers['Location']).query)['code'][0]
+            data = dict(code=code,code_verifier=v,grant_type='authorization_code',redirect_uri=uri,client_id=cid)
+            r = await c.post('/token',data=data)
+            assert r.status == (200 if v==verifier else 400)
+            assert (await c.post('/token',data=data)).status == 400
+        auth = {'Authorization':'Bearer '+(await r.json())['access_token']}
+        async def rpc(method,params):
+            return await (await c.post('/mcp',headers=auth,json=dict(id=1,method=method,params=params))).json()
+        assert len((await rpc('tools/list',{}))['result']['tools']) == 2
+        assert 'error' in await rpc('tools/call',{'name':'swipe'})
+
+
+asyncio.run(test())

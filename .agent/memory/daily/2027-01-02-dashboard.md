@@ -1,0 +1,1 @@
+Server imports the YouTube dashboard via modules/server/postiz/analytics.nix. See modules/server/postiz/dashboard/README.md for OAuth, social-dashboard-schema, manual swipe and verification. Live rollout unverified.
