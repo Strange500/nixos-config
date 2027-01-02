@@ -91,6 +91,8 @@ class Collect(unittest.TestCase):
         self.db.execute("INSERT INTO subject(platform,account,publication) VALUES ('youtube','a','')")
         api = c.Google({})
         def fake(url, params):
+            if params["dimensions"] != "day":
+                return {}
             metric = params["metrics"]
             if metric == "engagedViews":
                 raise c.Unavailable()
