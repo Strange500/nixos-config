@@ -54,11 +54,15 @@ in {
     after = ["postgresql.service" "postgresql-setup.service" "firewall.service" "social-dashboard-schema.service"];
     requires = ["postgresql.service" "firewall.service" "social-dashboard-schema.service"];
     environment = {
+      GRANTS_DB = "/var/lib/social-dashboard/grants.sqlite";
       OWNER = config.qgroget.user.username;
       ORIGIN = "https://${domain}";
     };
     serviceConfig = {
       User = "socialreader";
+      StateDirectory = "social-dashboard";
+      StateDirectoryMode = "0700";
+      UMask = "0077";
       ExecStart = "${python}/bin/python -B ${package}/server.py";
       Restart = "on-failure";
       ProtectSystem = "strict";
@@ -79,6 +83,12 @@ in {
   }];
   qgroget.services.analytics = {
     subdomain = "analytics";
+    persistedData = [{
+      directory = "/var/lib/social-dashboard";
+      user = "socialreader";
+      group = "socialreader";
+      mode = "0700";
+    }];
     url = "http://127.0.0.1:8794";
     type = "public";
     middlewares = ["analytics-strip" "SSO"];

@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import time
 from pathlib import Path
 from urllib.parse import urlencode
@@ -19,8 +20,42 @@ OWNER = os.environ['OWNER']
 SCOPE = 'analytics.read'
 assets = Path(__file__).parent
 pending = {}
-tokens = {}
-secret = secrets.token_bytes(32)
+
+
+class Grants:
+    """Only store token digests. One SQLite transaction per exchange."""
+    def __init__(self, path):
+        self.db = sqlite3.connect(path)
+        self.db.execute("""CREATE TABLE IF NOT EXISTS grants (
+            digest BLOB PRIMARY KEY, client TEXT NOT NULL, kind TEXT NOT NULL,
+            expires INTEGER NOT NULL, owner TEXT NOT NULL, resource TEXT NOT NULL)""")
+
+    def get(self, token, kind):
+        if not isinstance(token, str) or not re.fullmatch('[a-zA-Z0-9_-]{43}', token):
+            return None
+        return self.db.execute("""SELECT client FROM grants WHERE digest=? AND kind=?
+            AND expires>? AND owner=? AND resource=?""",
+            (hashlib.sha256(token.encode()).digest(),kind,time.time(),OWNER,RESOURCE)).fetchone()
+
+    def exchange(self, cid, refresh=None):
+        with self.db:
+            self.db.execute("DELETE FROM grants WHERE expires<=?", (time.time(),))
+            if refresh is not None:
+                if self.get(refresh, 'refresh') != (cid,):
+                    return reply(dict(error='invalid_grant'),400)
+                self.db.execute("DELETE FROM grants WHERE digest=?",
+                                (hashlib.sha256(refresh.encode()).digest(),))
+            def mint(kind, ttl):
+                raw = secrets.token_urlsafe(32)
+                self.db.execute("INSERT INTO grants VALUES (?,?,?,?,?,?)",
+                                (hashlib.sha256(raw.encode()).digest(),cid,kind,
+                                 int(time.time())+ttl,OWNER,RESOURCE))
+                return raw
+            return reply(dict(access_token=mint('access',3600),token_type='Bearer',
+                              expires_in=3600,scope=SCOPE,refresh_token=mint('refresh',2592000)))
+
+
+tokens = Grants(os.environ['GRANTS_DB'])
 
 
 def issue(table, value, ttl):
@@ -48,7 +83,14 @@ def reply(data, status=200, **headers):
 def client(uri):
     if not re.fullmatch(r'https://chatgpt\.com/(connector_platform_oauth_redirect|connector/oauth/[A-Za-z0-9_-]+)', uri):
         raise web.HTTPBadRequest()
-    return hmac.digest(secret, uri.encode(), 'sha256').hex()
+    # Public PKCE client identifier, stable for this issuer and exact redirect.
+    return hashlib.sha256((BASE + ' ' + uri).encode()).hexdigest()
+
+
+def registered(uri, cid):
+    expected = client(uri)  # validates the callback before checking the migration pair
+    legacy = hashlib.sha256((uri + ' ' + cid).encode()).hexdigest()
+    return cid == expected or legacy == '1da6490c3bdc77d1aaed1bedb20bd3db8113fd17041706b95a15cb8165c79829'
 
 
 async def oauth(r):
@@ -70,7 +112,7 @@ async def oauth(r):
     if path == '/authorize':
         if r.method == 'GET':
             q = r.query
-            if (q['client_id'] != client(q['redirect_uri']) or q['response_type'] != 'code'
+            if (not registered(q['redirect_uri'], q['client_id']) or q['response_type'] != 'code'
                     or q.get('scope', SCOPE) != SCOPE or q.get('resource') != RESOURCE
                     or q['code_challenge_method'] != 'S256'
                     or not re.fullmatch('[a-zA-Z0-9_-]{43}', q['code_challenge'])):
@@ -97,13 +139,12 @@ async def oauth(r):
         valid = (kind == 'code' and cid == data['client_id'] and q['redirect_uri'] == data['redirect_uri']
                  and hmac.compare_digest(pkce, data['code_challenge']))
     elif q['grant_type'] == 'refresh_token':
-        valid = lookup(tokens, q['refresh_token'], True) == ('refresh', cid)
+        return tokens.exchange(cid, q['refresh_token'])
     else:
         valid = False
     if not valid:
         return reply(dict(error='invalid_grant'), 400)
-    return reply(dict(access_token=issue(tokens, ('access', cid), 3600), token_type='Bearer',
-                      expires_in=3600, scope=SCOPE, refresh_token=issue(tokens, ('refresh', cid), 2592000)))
+    return tokens.exchange(cid)
 
 
 tools = [
@@ -135,7 +176,7 @@ async def report(name, args):
 
 async def mcp(r):
     auth = r.headers.get('Authorization','')
-    if not auth.startswith('Bearer ') or (lookup(tokens, auth[7:]) or [''])[0] != 'access':
+    if not auth.startswith('Bearer ') or not tokens.get(auth[7:], 'access'):
         return reply({},401, **{'WWW-Authenticate': f'Bearer resource_metadata="{META}", scope="{SCOPE}"'})
     if r.method != 'POST':
         return web.Response(status=405)
